@@ -41,11 +41,21 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    CI `pio check` now runs on the Plus env and is not yet proven; CI runs only on
    `develop` pushes and pull requests.
 2. **SDK (done 2026-12-04):** `7c15d42` is on `thaitop/freeink-sdk` branch `echothai`.
-3. **Name and version:** the firmware still reports `CROSSPOINT_VERSION` `2.1.0-th5`
-   and the CrossPoint name. Pick EchoThai's version scheme and name strings.
-4. **Updates (OTA):** `src/network/ThaiRelease.h` checks `thaitop/crosspoint-thai`
-   releases. EchoThai must check its own release host, or an OTA brings the device back
-   to public CrossPoint Thai and removes read aloud.
+3. **Name and version (done 2026-12-04):** version `<CrossPoint version>-et<N>`
+   (`[crosspoint] echo_release`), release tags `et-<N>` (`src/network/EchoRelease.h`).
+   `src/ProductName.h` names the boot and sleep screens, hotspot, DHCP and mDNS
+   hostnames and the download User-Agent; USB names are in `platformio.ini`; web page
+   titles and header say EchoThai. Kept as CrossPoint on purpose: `STR_CROSSPOINT` (the
+   KOReader sync server type), CrossPoint Sync and Calibre plugin names, the Calibre
+   discovery reply `crosspoint (on ...)`, `FirmwareIdentity` family, WebDAV owner,
+   `/.crosspoint` SD paths, the plugin User-Agent `CrossPoint`, and the SDK OPDS
+   User-Agent (`OpdsImplicitAuth.cpp`). Still CrossPoint: web footer (item 6), user docs
+   (`docs/webserver.md`, `docs/troubleshooting.md`, `USER_GUIDE.md`).
+4. **Updates (OTA):** `src/network/OtaUpdater.cpp` checks `thaitop/crosspoint-thai`
+   releases. Their `th-<N>` tags never match `et-<N>`, so OTA finds nothing until
+   EchoThai has its own release host. The asset name is `crosspoint-<tag><suffix>.bin`
+   (`OtaUpdater.cpp`). A device still on a `-th` build accepts CrossPoint Thai OTA: flash
+   it over USB.
 5. **Flasher:** the web flasher lives in the public repo (`web-flasher/`, `devices.json`,
    install counter Worker). EchoThai needs its own page or a private download.
 6. **Credits screen and licenses:** ship in the firmware the MIT notices (CrossPoint,

@@ -8,6 +8,7 @@
 #include <functional>
 #include <string>
 
+#include "ProductName.h"
 #include "WifiPowerSaveGuard.h"
 
 extern "C" void wolfSSL_Arduino_Serial_Print(const char* const msg) { LOG_DBG("WOLFSSL", "%s", msg); }
@@ -30,7 +31,7 @@ void applyCommonClientSetup(freeink::SecureHttpClient& http) {
   // setUserAgent replaces SecureHttpClient's built-in UA; addHeader would
   // append a second User-Agent header, which strict servers reject (aiohttp
   // answers 400 "Duplicate 'User-Agent' header found").
-  http.setUserAgent("CrossPoint-ESP32-" CROSSPOINT_VERSION);
+  http.setUserAgent(ECHOTHAI_PRODUCT_NAME "-ESP32-" CROSSPOINT_VERSION);
 }
 
 // Written after every request, and read by the UI right after a failure.

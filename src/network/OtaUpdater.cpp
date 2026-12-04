@@ -15,12 +15,13 @@
 #include <cstring>
 #include <string>
 
+#include "EchoRelease.h"
 #include "FirmwareBoardTag.h"
 #include "FirmwareFlasher.h"
-#include "ThaiRelease.h"
 
 namespace {
-// Thai builds update only from this fork's releases (tags th-<N>), never upstream.
+// Updates only from EchoThai release tags et-<N> (EchoRelease.h). This URL still names
+// CrossPoint Thai, whose th-<N> tags never match, until EchoThai has its own release host.
 constexpr char latestReleaseUrl[] = "https://api.github.com/repos/thaitop/crosspoint-thai/releases/latest";
 }  // namespace
 
@@ -95,7 +96,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
 
 bool OtaUpdater::isUpdateNewer() const {
   if (!updateAvailable || latestVersion.empty()) return false;
-  return thai_release::isNewer(latestVersion.c_str(), CROSSPOINT_VERSION);
+  return echo_release::isNewer(latestVersion.c_str(), CROSSPOINT_VERSION);
 }
 
 const std::string& OtaUpdater::getLatestVersion() const { return latestVersion; }

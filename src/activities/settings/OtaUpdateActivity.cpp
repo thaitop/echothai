@@ -9,8 +9,8 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "network/EchoRelease.h"
 #include "network/OtaUpdater.h"
-#include "network/ThaiRelease.h"
 
 void OtaUpdateActivity::onWifiSelectionComplete(const bool success) {
   if (!success) {
@@ -130,9 +130,9 @@ void OtaUpdateActivity::render(RenderLock&&) {
     const int infoTop = pageHeight / 6;
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, infoTop,
                       (std::string(tr(STR_CURRENT_VERSION)) + CROSSPOINT_VERSION).c_str());
-    // Release tag th-<N> reads as th<N>, as on the web flasher.
-    const int latestN = thai_release::fromTag(updater.getLatestVersion().c_str());
-    const std::string latest = latestN >= 0 ? "th" + std::to_string(latestN) : updater.getLatestVersion();
+    // Release tag et-<N> reads as et<N>, as in the firmware version.
+    const int latestN = echo_release::fromTag(updater.getLatestVersion().c_str());
+    const std::string latest = latestN >= 0 ? "et" + std::to_string(latestN) : updater.getLatestVersion();
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, infoTop + height + metrics.verticalSpacing,
                       (std::string(tr(STR_NEW_VERSION)) + latest).c_str());
 

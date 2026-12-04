@@ -6,6 +6,7 @@
 #include <WiFi.h>
 
 #include "MappedInputManager.h"
+#include "ProductName.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
 #include "components/UITheme.h"
@@ -13,7 +14,7 @@
 #include "util/TaskWatchdog.h"
 
 namespace {
-constexpr const char* HOSTNAME = "crosspoint";
+constexpr const char* HOSTNAME = ECHOTHAI_MDNS_HOSTNAME;
 }  // namespace
 
 void CalibreConnectActivity::onEnter() {

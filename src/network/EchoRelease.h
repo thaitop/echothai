@@ -2,9 +2,9 @@
 
 #include <cstring>
 
-// Thai release number N: release tags are "th-<N>", firmware versions end in
-// "<x.y.z>-th<N>" (see [crosspoint] thai_release in platformio.ini).
-namespace thai_release {
+// EchoThai release number N: release tags are "et-<N>", firmware versions end in
+// "<x.y.z>-et<N>" (see [crosspoint] echo_release in platformio.ini).
+namespace echo_release {
 
 namespace detail {
 // Digits at s, up to the end or a non-digit; -1 when there are none.
@@ -17,23 +17,23 @@ inline int digits(const char* s, const char** end) {
 }
 }  // namespace detail
 
-// "th-<N>" exactly; anything else (date tags, upstream tags) is -1.
+// "et-<N>" exactly; anything else (CrossPoint Thai th-<N>, upstream tags) is -1.
 inline int fromTag(const char* tag) {
-  if (!tag || strncmp(tag, "th-", 3) != 0) return -1;
+  if (!tag || strncmp(tag, "et-", 3) != 0) return -1;
   const char* end = nullptr;
   const int n = detail::digits(tag + 3, &end);
   return *end == '\0' ? n : -1;
 }
 
-// N after the first "-th" in a firmware version; -1 when absent.
+// N after the first "-et" in a firmware version; -1 when absent.
 inline int fromVersion(const char* version) {
-  const char* th = version ? strstr(version, "-th") : nullptr;
-  if (!th) return -1;
+  const char* et = version ? strstr(version, "-et") : nullptr;
+  if (!et) return -1;
   const char* end = nullptr;
-  return detail::digits(th + 3, &end);
+  return detail::digits(et + 3, &end);
 }
 
-// True when latestTag is a later Thai release than the running firmware. An RC
+// True when latestTag is a later EchoThai release than the running firmware. An RC
 // build of the same N is older than the release.
 inline bool isNewer(const char* latestTag, const char* currentVersion) {
   const int latest = fromTag(latestTag);
@@ -43,4 +43,4 @@ inline bool isNewer(const char* latestTag, const char* currentVersion) {
   return strstr(currentVersion, "-rc") != nullptr;
 }
 
-}  // namespace thai_release
+}  // namespace echo_release
