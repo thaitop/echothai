@@ -1,0 +1,15 @@
+Upstream: buudvh/FreeBook d0196a9ad435d2d965518195f2ddd63c9cecf997, Vendor/vtts (Apache-2.0),
+taken from the somjeed repo's vendor/vtts copy. Only the files the Thai front-end and the
+synthesizer need are kept.
+
+Local patches:
+0001 somjeed vendor/vtts/patches/0001-thai-sara-am-and-overrides-as-words.patch (vtts_text_th*)
+0002 vtts_par_run_q hook for int8 rows (vtts_port.h, vtts_kernels_ref.c, vtts_synth.c)
+0003 ola_range runs on one core (vtts_synth.c): overlapping frames race when split
+0004 lconv_rows writes 8 rows at a time for time-major outputs (vtts_synth.c)
+0006 GELU/Hann/envelope tables come from vtts_table_alloc() (vtts_synth.c, vtts_port.h,
+     vtts_kernels_ref.c), so the S31 port puts them in PSRAM
+0007 text front-end scratch: chunk arrays moved into vtts_text_ws, English number words
+     from vtts_table_alloc() (vtts_text.c, vtts_text.h, vtts_text_en.c)
+0005 vtts_langs.h: every optional front-end off except Thai
+vtts_pie.c is new: ESP32-S31 PIE int8 dot kernels and the two-core runner.

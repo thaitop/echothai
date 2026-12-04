@@ -1,0 +1,6 @@
+{
+  "name": "Vtts",
+  "version": "0.0.0+freebook.d0196a9",
+  "description": "vtts runtime (Apache-2.0) with the Thai front-end and ESP32-S31 kernels",
+  "build": { "flags": ["-O2"] }
+}
