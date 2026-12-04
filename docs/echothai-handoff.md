@@ -51,7 +51,8 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    `/.crosspoint` SD paths, the plugin User-Agent `CrossPoint`, and the SDK OPDS
    User-Agent (`OpdsImplicitAuth.cpp`). Still CrossPoint: web footer (item 6), user docs
    (`docs/webserver.md`, `docs/troubleshooting.md`, `USER_GUIDE.md`).
-4. **Updates (OTA):** code done 2026-12-04; host not deployed yet. The firmware reads
+4. **Updates (OTA) (done 2026-12-04):** Worker deployed; et-1 to et-2 OTA passed on the
+   Plus. The firmware reads
    `<ota_host>/latest.json` (`[crosspoint] ota_host` in `platformio.ini`), served from R2
    bucket `echothai-releases` by the Worker in `release-host/`. A device only takes a
    higher `et-<N>`; to roll back, publish older code under a higher number. A device
@@ -97,5 +98,4 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
 ## Before going back to CrossPoint Thai on the Plus
 
 The Plus runs this EchoThai build. To return it to public firmware, flash th5 (or later)
-from the web flasher or SD card. OTA-test EchoThai only after the Worker is deployed and
-a release is published.
+from the web flasher or SD card.
