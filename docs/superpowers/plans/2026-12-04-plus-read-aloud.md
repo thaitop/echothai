@@ -60,7 +60,7 @@
   - Existing `vtts_init`, `vtts_stream_arena_bytes`, `vtts_synthesize_stream_ex`, `vtts_token_set`, `vtts_token_set_name` unchanged.
   - `extern volatile int g_vtts_pie;` stays (1 = PIE on).
 
-- [ ] **Step 1: Golden data.** In `~/Documents/GitHub/somjeed` run `make tools` and `build/bin/text_ids` on the 7 device sentences (`build/device-sd/voice/s1..s7.txt` source text) plus: `จากอก`, `น้ำ`, `ทำ`, `ปี 2567 เดือนมกราคม`, `Hello world`, `ก` . Write `test/vtts_thai_frontend/golden.txt` as `text<TAB>id id id…` lines.
+- [ ] **Step 1: Golden data.** In the private training repository run `make tools` and `build/bin/text_ids` on the 7 device sentences (`build/device-sd/voice/s1..s7.txt` source text) plus: `จากอก`, `น้ำ`, `ทำ`, `ปี 2567 เดือนมกราคม`, `Hello world`, `ก` . Write `test/vtts_thai_frontend/golden.txt` as `text<TAB>id id id…` lines.
 - [ ] **Step 2: Failing test** `VttsThaiFrontend.MatchesSomjeedGolden`: for each golden line, `vtts_thai_text_ids` returns exactly the golden ids. Plus `VttsThaiFrontend.EmptyTextReturnsZeroOrBosEos` (same result as `text_ids` on "") and `VttsThaiFrontend.SmallCapFails` (cap 2 → `< 0`).
 - [ ] **Step 3:** Run `ctest --test-dir build/test -R VttsThaiFrontend` → FAIL (no wrapper).
 - [ ] **Step 4:** Implement `vtts_thai.h`/wrapper mirroring `tools/text_ids.c`; add the C sources to the test CMake target. `vtts_pie.c` compiles only for the S31 (`#if CONFIG_IDF_TARGET_ESP32S31`), host uses the reference kernels.

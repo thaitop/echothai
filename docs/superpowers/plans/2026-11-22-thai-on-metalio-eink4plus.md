@@ -14,8 +14,8 @@
 
 - Base: `upstream/feat-metalio-eink4plus` at `ea534874`. Do not update it to a newer upstream commit during this plan.
 - SDK pin stays `freeink-sdk@99901125` (from the base branch). Do not change it.
-- `thai-2.0.0` and its worktree (`/Users/thaitop/Documents/GitHub/crosspoint-thai`) are not modified.
-- Worktree: `/Users/thaitop/Documents/GitHub/crosspoint-thai-eink4plus`. Run all commands there.
+- `thai-2.0.0` and its worktree (`../crosspoint-thai`) are not modified.
+- Worktree: `../crosspoint-thai-eink4plus`. Run all commands there.
 - Every commit needs the owner's approval. Ask once before Task 1 for the whole replay set. Never push.
 - Commit messages: keep the original Thai message. For follow-up fixes use `fix:` and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Build: `~/.platformio/penv/bin/pio run -e <env> > $SCRATCH/<task>-<env>.log 2>&1; echo exit=$?`. Report env, exit status, the RAM/Flash lines and the log path only.
@@ -45,7 +45,7 @@
 - [ ] **Step 1: Create the worktree and branch**
 
 ```bash
-cd /Users/thaitop/Documents/GitHub/crosspoint-thai
+cd ../crosspoint-thai
 git fetch upstream
 git worktree add -b thai-eink4plus ../crosspoint-thai-eink4plus ea534874
 cd ../crosspoint-thai-eink4plus

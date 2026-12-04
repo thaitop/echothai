@@ -1,16 +1,15 @@
-# CrossPoint Thai
+# EchoThai
 
-CrossPoint Thai คือ fork ของ [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
-เฟิร์มแวร์ e-reader แบบ open source ที่เพิ่มการอ่านหนังสือภาษาไทยให้ถูกต้อง
-พร้อมเมนูภาษาไทย ธีมหน้า Home แบบใหม่ บันทึกเวลาอ่าน และหน้าจอพักแบบปฏิทินไทย
+EchoThai คือเฟิร์มแวร์ e-reader สำหรับ **Metalio E-Ink4-Plus** ที่อ่านหนังสือภาษาไทยออกเสียงได้
+โดยไม่ต้องใช้อินเทอร์เน็ต พัฒนาต่อจาก [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
+พร้อมการแสดงผลภาษาไทย เมนูภาษาไทย ธีมหน้า Home บันทึกเวลาอ่าน และหน้าจอพักแบบปฏิทินไทย
 
-ฟีเจอร์อื่นทั้งหมดมาจาก CrossPoint ต้นฉบับ (EPUB, ฟอนต์บน SD card, Wi-Fi, OPDS,
-KOReader sync, plugin ฯลฯ) ดูรายละเอียดได้ที่
-[README ของ upstream](https://github.com/crosspoint-reader/crosspoint-reader#readme)
+ฟีเจอร์อื่นมาจาก CrossPoint ต้นฉบับ (EPUB, ฟอนต์บน SD card, Wi-Fi, OPDS, KOReader sync ฯลฯ)
+ดูรายละเอียดได้ที่ [README ของ upstream](https://github.com/crosspoint-reader/crosspoint-reader#readme)
 และ [User Guide](./USER_GUIDE.md)
 
-> โปรเจกต์นี้ไม่มีส่วนเกี่ยวข้องกับ Xteink, Metalio หรือผู้ผลิตอุปกรณ์รายใด
-> และไม่ใช่รุ่นทางการของ CrossPoint
+> โปรเจกต์นี้ไม่มีส่วนเกี่ยวข้องกับ Metalio, Xteink หรือผู้ผลิตอุปกรณ์รายใด
+> และไม่ใช่รุ่นทางการของ CrossPoint ใช้ได้กับ Metalio E-Ink4-Plus เท่านั้น
 
 ---
 
@@ -29,6 +28,20 @@ KOReader sync, plugin ฯลฯ) ดูรายละเอียดได้�
 ---
 
 ## สิ่งที่เพิ่มเข้ามา
+
+### อ่านออกเสียงภาษาไทย
+
+- เมนูในหนังสือ → **อ่านออกเสียง** เริ่มอ่านจากประโยคแรกของหน้าที่เปิดอยู่
+- ไฮไลต์ประโยคที่กำลังอ่าน และเปลี่ยนหน้า เปลี่ยนบทให้เอง
+- แถบควบคุมด้านล่าง: ประโยคก่อนหน้า หยุด/เล่น ประโยคถัดไป ลด/เพิ่มเสียง และปิด
+  ปุ่มบนเครื่องและปุ่มปรับเสียงใช้ได้ด้วย
+- **ฟังแบบปิดจอ:** กดปุ่ม Power สั้น ๆ ระหว่างอ่าน จอจะแสดงปกหนังสือแล้วอ่านต่อ
+  กด Power อีกครั้งเพื่อกลับไปหน้าหนังสือ กดค้างเกิน 400 ms เพื่อพักเครื่อง
+- สังเคราะห์เสียงบนเครื่องด้วย [vtts](./lib/Vtts) ไม่ต้องต่ออินเทอร์เน็ต
+- คำภาษาอังกฤษในข้อความไทยจะข้ามไป ไม่อ่าน
+
+ต้องมีไฟล์เสียง `somjeed.vtts` อยู่ที่ `/voice/somjeed.vtts` บน SD card
+ไฟล์เสียงแจกแยกจากเฟิร์มแวร์ ภายใต้ไลเซนส์ของตัวเอง (ดูหัวข้อ License)
 
 ### การแสดงผลภาษาไทยในหนังสือ
 
@@ -57,7 +70,7 @@ KOReader sync, plugin ฯลฯ) ดูรายละเอียดได้�
   และหนังสือล่าสุดอีกไม่เกิน 10 เล่มแบบตารางความคืบหน้า
 - **Today** — กราฟเวลาอ่าน 7 วันล่าสุด หนังสือเล่มปัจจุบัน
   เวลารวมของสัปดาห์ จำนวนวันที่อ่านต่อเนื่อง (streak) และหนังสือที่ยังอ่านไม่จบ
-- **Calendar** (ค่าเริ่มต้นของเครื่องที่มีนาฬิกา; X4 รุ่นแรกที่ไม่มีนาฬิกาใช้ Lyra) — หน้า Home แบบปฏิทินที่วาดด้วยจุด
+- **Calendar** (ค่าเริ่มต้น) — หน้า Home แบบปฏิทินที่วาดด้วยจุด
   - นาฬิกา HH:MM ตัวเลขจุดแบบ LED Counter 7
   - ช่อง "วันนี้" บอกเวลาที่อ่านวันนี้ และมีจุด 24 จุด (จุดละ 10 นาที)
   - ปฏิทินเดือน (สัปดาห์เริ่มวันอาทิตย์) วันที่อ่านแล้วเป็นวงกลมเข้มขึ้นตามเวลาอ่าน:
@@ -96,141 +109,90 @@ KOReader sync, plugin ฯลฯ) ดูรายละเอียดได้�
 - ถ้าเครื่องยังไม่ได้ตั้งเวลา จะแสดงหน้าจอพักแบบปกติแทน
 - หน้าจอวาดครั้งเดียวตอนเข้าโหมดพัก ถ้าพักข้ามเที่ยงคืนจะยังแสดงวันเดิม
 
-### เฉพาะ Metalio E-Ink4-Plus (branch `thai-eink4plus`)
+### เฉพาะ Metalio E-Ink4-Plus
 
-- ไอคอนและฟอนต์ UI ความละเอียดสูง (ขนาด 12/15/18 pt) ตาม upstream 2.1 RC
+- ไอคอนและฟอนต์ UI ความละเอียดสูง (ขนาด 12/15/18 pt)
 - ฟอนต์ UI ปกติใช้น้ำหนัก Medium ให้ตัวหนังสือในเมนูเข้มขึ้นบนจอเฉดเทา
 - ปุ่มลัดด้านข้าง (ปุ่ม AI) ตั้งได้ว่าแตะ แตะสองครั้ง หรือกดค้าง จะทำอะไร
   (การตั้งค่า → การควบคุม)
-- เมนูมีเฉพาะภาษาอังกฤษและภาษาไทย เพื่อให้ firmware พอดีกับพื้นที่ flash
+- เมนูมีเฉพาะภาษาอังกฤษและภาษาไทย เพื่อให้เฟิร์มแวร์พอดีกับพื้นที่ flash
   (เครื่องที่ตั้งภาษาอื่นไว้จะแสดงภาษาอังกฤษ)
-
----
-
-## Branch และอุปกรณ์
-
-| Branch | ฐานจาก upstream | อุปกรณ์ | ทดสอบบนเครื่องจริง |
-| --- | --- | --- | --- |
-| `thai-2.0.0` | tag `2.0.0` | ทุกบอร์ดที่ upstream 2.0.0 รองรับ | Xteink X4 Pro |
-| `thai-eink4plus` | `feat-metalio-eink4plus` (2.1 RC) | Metalio E-Ink4-Plus เท่านั้น | Metalio E-Ink4-Plus |
-
-บอร์ดอื่นใน `thai-2.0.0` build ผ่าน แต่ยังไม่ได้ทดสอบบนเครื่องจริง
-
-งานไทยเก็บเป็น commit แยกตามหัวข้อบน tag ของ upstream
-เมื่อ upstream ออกเวอร์ชันใหม่ จะ rebase commit ชุดนี้ไปบน tag ใหม่
-
----
-
-## ดาวน์โหลด
-
-ไฟล์เฟิร์มแวร์ที่ build แล้วอยู่ที่หน้า [Releases](https://github.com/thaitop/crosspoint-thai/releases)
-แต่ละ release มีไฟล์ของทั้งสองเครื่อง เลือกตามชื่อไฟล์:
-
-| ไฟล์ | อุปกรณ์ | ใช้ทำอะไร |
-| --- | --- | --- |
-| `x4pro-firmware.bin` | Xteink X4 Pro | อัปเดตผ่าน SD card |
-| `x4pro-firmware.factory.bin` | Xteink X4 Pro | flash ผ่าน USB ที่ offset 0x0 |
-| `eink4plus-firmware.bin` | Metalio E-Ink4-Plus | flash ผ่าน USB ที่ offset 0x10000 |
-| `eink4plus-firmware.factory.bin` | Metalio E-Ink4-Plus | flash ผ่าน USB ที่ offset 0x0 |
-
-บอร์ดอื่นต้อง build เอง
-
----
-
-## Build
-
-### เตรียมเครื่อง
-
-```bash
-git clone --recursive https://github.com/thaitop/crosspoint-thai
-cd crosspoint-thai
-git checkout thai-2.0.0        # หรือ thai-eink4plus
-git submodule update --init --recursive
-```
-
-ติดตั้ง [pioarduino PlatformIO Core](https://github.com/pioarduino/platformio-core)
-ตาม [getting started](./docs/contributing/getting-started.md)
-
-- `thai-2.0.0` ใช้ pioarduino **6.1.19** (6.2.0 ทำให้ env `default`, `slim`, `sticky` build ไม่ผ่าน)
-- `thai-eink4plus` ใช้ pioarduino **6.2.0** ถ้าต้องใช้ทั้งสอง branch
-  ให้แยก core dir ด้วย `PLATFORMIO_CORE_DIR`
-
-### คำสั่ง build
-
-```bash
-# Xteink X4 Pro
-pio run -e x4pro
-
-# Xteink X3/X4
-pio run -e default
-
-# Metalio E-Ink4-Plus (branch thai-eink4plus)
-PLATFORMIO_CORE_DIR=~/.platformio-eink4plus pio run -e metalio_eink4_plus
-```
-
-ดูชื่อ env ของบอร์ดอื่นได้ใน `platformio.ini`
-ไฟล์ที่ได้อยู่ที่ `.pio/build/<env>/firmware.bin`
-
-เมื่อเปลี่ยน branch ฐาน ถ้า pio error ตอนลบ library เก่า ให้ลบ `.pio/libdeps/<env>` แล้ว build ใหม่
 
 ---
 
 ## ติดตั้งเฟิร์มแวร์
 
-### ผ่าน SD card (X4 Pro)
+### ผ่านเว็บ (แนะนำ)
 
-1. คัดลอก `firmware.bin` ไปไว้ที่ root ของ SD card
-   (ถ้าโหลดจาก Releases ให้เปลี่ยนชื่อ `x4pro-firmware.bin` เป็น `firmware.bin`)
-2. บนเครื่อง ไปที่ Settings → General → SD Card Firmware Update
+เปิด **https://thaitop.github.io/echothai/** ด้วย Chrome หรือ Edge บนคอมพิวเตอร์
+ต่อเครื่องด้วยสาย USB-C แล้วกดติดตั้ง ไฟล์บน SD card ไม่ถูกลบ
 
-### ผ่าน USB
+### อัปเดตผ่าน Wi-Fi
 
-ต่อเครื่องด้วยสาย USB-C แล้วใช้
+เครื่องที่ลง EchoThai แล้ว: การตั้งค่า → **ตรวจหาอัปเดต**
 
-```bash
-pio run -e <env> -t upload
-```
+### ผ่าน SD card
 
-หรือใช้ Custom .bin ใน [web flasher](https://crosspointreader.com/#flash-tools)
-อุปกรณ์ Xteink ที่ล็อก USB มาจากโรงงานดูวิธีปลดล็อกได้ที่
-[README ของ upstream](https://github.com/crosspoint-reader/crosspoint-reader#usb-locked-devices-xteink-unlocker)
+1. ดาวน์โหลด `firmware.bin` จากหน้าเว็บติดตั้ง
+   (หรือ `echothai-et-<N>-metalio_eink4_plus.bin` จาก [Releases](https://github.com/thaitop/echothai/releases)
+   แล้วเปลี่ยนชื่อเป็น `firmware.bin`) ไปไว้ที่ root ของ SD card
+2. บนเครื่อง ไปที่การตั้งค่า → **อัปเดตเฟิร์มแวร์จากการ์ด SD**
 
 ### กลับไปใช้เฟิร์มแวร์เดิม
 
 flash CrossPoint รุ่นทางการ หรือเฟิร์มแวร์ของผู้ผลิต ผ่าน
-[web flasher](https://crosspointreader.com/#flash-tools)
+[web flasher ของ CrossPoint](https://crosspointreader.com/#flash-tools)
 
 ---
 
 ## ตั้งค่าให้ใช้ภาษาไทย
 
 1. Settings → General → Language → **ไทย**
-2. ตั้งเวลาเครื่องที่ Settings → General → Clock เพื่อให้บันทึกเวลาอ่านและปฏิทินไทยทำงาน
+2. ตั้งเวลาเครื่องเพื่อให้บันทึกเวลาอ่านและปฏิทินไทยทำงาน
 3. หนังสือไทยใช้ฟอนต์ที่มีอักษรไทย เช่น ใส่ฟอนต์ไทยบน SD card ตาม
    [SD card font guide](./docs/sd-card-fonts.md)
 
-cache layout ของบทหนังสือถูกเพิ่มเวอร์ชันแล้ว หนังสือที่เคยเปิดด้วยเฟิร์มแวร์เดิม
-จะจัดหน้าใหม่อัตโนมัติเมื่อเปิดครั้งแรก
+---
+
+## Build
+
+```bash
+git clone --recursive https://github.com/thaitop/echothai
+cd echothai
+pio run -e metalio_eink4_plus
+```
+
+ใช้ [pioarduino PlatformIO Core](https://github.com/pioarduino/platformio-core) **6.2.0**
+(ดู [getting started](./docs/contributing/getting-started.md))
+ถ้าเครื่องมี PlatformIO รุ่นอื่นอยู่แล้ว ให้แยก core dir ด้วย `PLATFORMIO_CORE_DIR`
+
+ไฟล์ที่ได้อยู่ที่ `.pio/build/metalio_eink4_plus/firmware.bin`
+flash ผ่าน USB ด้วย `pio run -e metalio_eink4_plus -t upload`
 
 ---
 
 ## สำหรับนักพัฒนา
 
-- Host test: `test/thai_word_break/`, `test/thai_calendar/` และ test อื่นของ upstream
-  ดู [testing workflow](./docs/contributing/README.md)
-- เอกสารออกแบบและแผนงานของฟีเจอร์ไทย: [`docs/superpowers/specs/`](./docs/superpowers/specs/)
-  และ [`docs/superpowers/plans/`](./docs/superpowers/plans/)
+- Host test อยู่ใน `test/` ดู [testing workflow](./docs/contributing/README.md)
+- ออก release: [.github/workflows/release-echothai.yml](./.github/workflows/release-echothai.yml)
+  (build ใน CI แนบไฟล์ แล้วอัปเดตหน้าเว็บติดตั้ง)
 - พจนานุกรมตัดคำสร้างจาก `scripts/generate_thai_dictionary.py`
 - ฟอนต์ UI สร้างจาก `lib/EpdFont/scripts/convert-builtin-fonts.sh`
-- การพัฒนาทั่วไป: [contributing docs](./docs/contributing/README.md)
 
 ---
 
 ## License และเครดิต
 
-- โค้ดอยู่ภายใต้ license เดียวกับ CrossPoint Reader ดู [LICENSE](./LICENSE)
+- **เฟิร์มแวร์ EchoThai เป็น free software ภายใต้ GPLv3** ([licenses/GPL-3.0.txt](./licenses/GPL-3.0.txt))
+  เพราะรวม wolfSSL (GPL) ไว้ด้วย และไม่มีการรับประกันใด ๆ
+  โค้ดจาก CrossPoint Reader อยู่ภายใต้ MIT ([LICENSE](./LICENSE))
+  รายละเอียดของแต่ละส่วนดูที่ [licenses/README.md](./licenses/README.md)
+  และไฟล์ `LICENSE.txt` ที่แนบกับแต่ละ release
+- **ไฟล์เสียง "สมจีด" (`somjeed.vtts`) ไม่ได้อยู่ในเฟิร์มแวร์และไม่ใช่ GPLv3**
+  แจกภายใต้ CC BY-NC-ND 4.0 ดูเงื่อนไขที่ [licenses/somjeed-voice.md](./licenses/somjeed-voice.md)
+- ตัวสังเคราะห์เสียง vtts (Apache-2.0); เสียงฝึกจากชุดข้อมูล Som-TTS ของ PyThaiNLP (CC BY 4.0)
 - อักษรไทยในฟอนต์ UI: Noto Sans Thai (SIL Open Font License)
 - ตารางปีจันทรคติไทย: [python-holidays](https://github.com/vacanza/holidays) (MIT)
 - พจนานุกรมตัดคำ: ICU `thaidict.txt` (Unicode License V3)
-- ขอบคุณ [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
-  และชุมชนผู้พัฒนา
+- ขอบคุณ [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader),
+  [FreeInk SDK](https://github.com/thaitop/freeink-sdk) และชุมชนผู้พัฒนา

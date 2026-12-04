@@ -8,7 +8,7 @@ License decision (2026-12-04): the firmware includes wolfSSL (GPL-2.0-or-later; 
 source is public under GPLv3 (repo `thaitop/echothai` to be made public); the voice
 file `somjeed.vtts` is not part of the firmware and is distributed separately under
 CC BY-NC-ND 4.0 with a Thai summary (`licenses/somjeed-voice.md`). The training code
-(`~/Documents/GitHub/somjeed`) stays private. Never commit a `.vtts` file or training
+stays private. Never commit a `.vtts` file or training
 data to this repository.
 
 ## Where the work is
@@ -29,8 +29,8 @@ data to this repository.
   cleaning the worktree).
 - FreeInk SDK: the firmware pins `7c15d42` (volume keys vs bezel keys), on the public
   fork `thaitop/freeink-sdk` branch `echothai` (`.gitmodules`).
-- Voice: `/voice/somjeed.vtts` on the SD card. It is built from `~/Documents/GitHub/somjeed`
-  (`build/kaggle/out/joint/final.vtts`, latent padded to 112).
+- Voice: `/voice/somjeed.vtts` on the SD card. It is built in the private
+  training repository (latent padded to 112).
 
 ## Shared code that EchoThai changes (owner: never port to CrossPoint Thai)
 
@@ -44,7 +44,7 @@ data to this repository.
 1. **Repository (done 2026-12-04):** private `thaitop/echothai`, branch `main`, full
    history. The build has only `metalio_eink4_plus`; upstream release workflows are gone.
    When merging CrossPoint Thai, keep the deletion for conflicts in removed envs or files.
-   Still stale: `README.md`, `docs/contributing/` build examples,
+   Still stale: `docs/contributing/` build examples,
    `scripts/firmware_size_history.py` (`--env` default), `scripts/git_branch.py` env list.
    CI `pio check` now runs on the Plus env and is not yet proven; CI runs only on
    `develop` pushes and pull requests.
@@ -65,11 +65,7 @@ data to this repository.
    This needs the repository to be public. A device only takes a higher `et-<N>`; to roll
    back, publish older code under a higher number. Devices on et-2 or earlier read the
    old Cloudflare R2 host: flash them over USB (only the owner's Plus had it).
-   The R2 bucket `echothai-releases`, the Worker `echothai-ota` and the Cloudflare Pages
-   project `echothai` (echothai.pages.dev) are no longer used; delete all three
-   (`npx wrangler delete echothai-ota`, `npx wrangler pages project delete echothai`,
-   then the bucket in the dashboard). The Pages project still offers et-2 without the
-   GPL notices until it is deleted.
+   The Cloudflare R2 bucket, Worker and Pages project are deleted (2026-12-04).
    Order: make the repository public before the first GitHub release; until then the
    API answers 404 and devices report a failed update check.
    A broken OTA download resumes against GitHub's CDN URL, which expires after a few
@@ -101,9 +97,8 @@ data to this repository.
    Som-TTS; CC BY 4.0 in the notices). The web footer and the flasher page carry the
    GPLv3 notice and source link. Each release attaches `LICENSE.txt`.
    `licenses/somjeed-voice.md` is the voice license with a Thai summary.
-   Before making the repo public: scan the git history for secrets with a real tool
-   (gitleaks or trufflehog), and rewrite `README.md` (it still describes CrossPoint Thai
-   and its MIT license). Do not share the flasher link before the repo is public and
+   Before making the repo public (done 2026-12-04): gitleaks 8.30.1 scanned all 1811
+   commits, no leaks; `README.md` rewritten for EchoThai. Do not share the flasher link before the repo is public and
    the first GitHub release (et-3) is out.
 7. **EPDiy and other LGPL parts:** no longer needed: with the firmware source public
    under GPLv3, users can rebuild and relink.

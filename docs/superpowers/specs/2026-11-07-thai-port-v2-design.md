@@ -7,7 +7,7 @@ Owner: thaitop (Uthai Moolpak)
 
 The owner reads Thai books on an Xteink X4 Pro. Their Thai work lives in a
 separate private repo, `crosspoint-x4pro-th` (local:
-`/Users/thaitop/Documents/GitHub/crosspoint-x4pro-th`, branch
+`../crosspoint-x4pro-th`, branch
 `feature/calendar-theme`). That repo was made from one squashed commit on top
 of upstream `1.6.5`, so it shares no history with upstream. Every upstream
 release must be ported by hand.

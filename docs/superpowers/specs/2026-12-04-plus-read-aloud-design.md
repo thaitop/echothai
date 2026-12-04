@@ -6,8 +6,8 @@ Date: 2026-12-04. Status: owner answered builder-check questions 2026-12-04; awa
 
 The owner wants Thai books read aloud offline on the Metalio E-Ink4-Plus, started
 instantly from the page being read, like DuoReader does for Vietnamese. The voice is
-the owner's own vtts model "somjeed" (trained 2026-12-01..04, `~/Documents/GitHub/somjeed`,
-final model `build/kaggle/out/joint/final.vtts`, latent padded to 112). On-device speed
+the owner's own vtts model "somjeed" (trained 2026-12-01..04,
+latent padded to 112). On-device speed
 was proven in a spike: RTF 0.70–0.72, first audio ~0.4 s (`spike/somjeed-device`).
 
 This feature ships in **EchoThai**, a new closed-source firmware for Metalio devices that

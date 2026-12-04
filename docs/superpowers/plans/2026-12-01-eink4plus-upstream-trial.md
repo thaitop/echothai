@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work only in worktree `/Users/thaitop/Documents/GitHub/crosspoint-thai-eink4plus`, branch `thai-eink4plus-upstream`.
+- Work only in worktree `../crosspoint-thai-eink4plus`, branch `thai-eink4plus-upstream`.
 - Do not change `thai-eink4plus`, `thai-2.0.0`, or SDK fork branch `fix/plus-single-flash`.
 - SDK: `https://github.com/Free-Ink/freeink-sdk.git`, branch `main`, commit `8f27ca358d44597f9a5c879b03256843a524aa69`.
 - `SECTION_FILE_VERSION = 78`.
