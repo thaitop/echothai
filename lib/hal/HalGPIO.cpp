@@ -188,6 +188,8 @@ bool HalGPIO::wasHomeKeyPressed() const { return inputMgr.wasHomeKeyPressed(); }
 
 bool HalGPIO::wasHomeKeyTapped() const { return inputMgr.wasHomeKeyTapped(); }
 
+bool HalGPIO::wasVolumeKeyPressed(const bool up) const { return inputMgr.wasVolumeKeyPressed(up); }
+
 bool HalGPIO::hasToggleSwitch() const { return inputMgr.hasToggleSwitch(); }
 
 bool HalGPIO::isToggleSwitchOn() const { return inputMgr.isToggleSwitchOn(); }

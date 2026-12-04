@@ -110,6 +110,8 @@ class HalGPIO {
   bool isToggleSwitchOn() const;
   bool wasHomeKeyPressed() const;
   bool wasHomeKeyTapped() const;
+  // Physical volume key press edge (E-Ink4-Plus); the same press also reports BTN_UP/BTN_DOWN.
+  bool wasVolumeKeyPressed(bool up) const;
   bool wasHomeKeyLongPressed() const;
   bool wasTouchTap(float& nx, float& ny) const;
   bool wasTouchDown(float& nx, float& ny) const;
