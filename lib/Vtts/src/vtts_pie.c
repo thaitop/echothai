@@ -10,7 +10,6 @@
 
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
 #include <freertos/task.h>
 
 #include "vtts_port.h"
@@ -86,41 +85,7 @@ void vtts_dots_s8s8(const int8_t* w, const int8_t* x, int stride, int n, int len
   for (int t = 0; t < n; t++) out[t] = fast ? dot_pie3(w, x + (long)t * stride, len) : dot_ref(w, x + (long)t * stride, len);
 }
 
-/* Float passes: the top half of [0, n) runs on a helper task on core 0. */
-static TaskHandle_t s_helper;
-static SemaphoreHandle_t s_go, s_done;
-static vtts_par_fn s_fn;
-static void* s_ctx;
-static int s_lo, s_hi;
-
-static void helper(void* arg) {
-  (void)arg;
-  for (;;) {
-    xSemaphoreTake(s_go, portMAX_DELAY);
-    s_fn(s_lo, s_hi, s_ctx);
-    xSemaphoreGive(s_done);
-  }
-}
-
-void vtts_par_run(vtts_par_fn fn, int n, void* ctx) {
-  if (!s_helper) {
-    s_go = xSemaphoreCreateBinary();
-    s_done = xSemaphoreCreateBinary();
-    if (!s_go || !s_done || xTaskCreatePinnedToCore(helper, "vttshelp", 8192, NULL, 2, &s_helper, 0) != pdPASS) {
-      s_helper = NULL;
-    }
-  }
-  const int m = n / 2;
-  if (!s_helper || n < 2) {
-    fn(0, n, ctx);
-    return;
-  }
-  s_fn = fn;
-  s_ctx = ctx;
-  s_lo = m;
-  s_hi = n;
-  xSemaphoreGive(s_go);
-  fn(0, m, ctx);
-  xSemaphoreTake(s_done, portMAX_DELAY);
-}
+/* No vtts_par_run override: the weak single-core default in vtts_kernels_ref.c runs.
+   Splitting float passes onto core 0 measured slower while the speaker plays (RTF ~1.3
+   vs ~0.9 on core 1 alone, 2026-12-04): core 0 also runs the audio task. */
 #endif

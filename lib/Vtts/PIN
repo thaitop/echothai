@@ -12,4 +12,4 @@ Local patches:
 0007 text front-end scratch: chunk arrays moved into vtts_text_ws, English number words
      from vtts_table_alloc() (vtts_text.c, vtts_text.h, vtts_text_en.c)
 0005 vtts_langs.h: every optional front-end off except Thai
-vtts_pie.c is new: ESP32-S31 PIE int8 dot kernels and the two-core runner.
+vtts_pie.c is new: ESP32-S31 PIE int8 dot kernels. vtts_par_run stays the single-core default.

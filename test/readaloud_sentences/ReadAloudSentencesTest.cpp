@@ -37,14 +37,26 @@ std::vector<RaSentence> split(std::vector<RaWord>& w, uint16_t cap = kRaMaxSente
 }
 
 TEST(ReadAloudSentences, SplitsAtThaiSpace) {
+  // 60 Thai letters before the space: long enough to end a sentence there.
+  std::string longPart;
+  for (int i = 0; i < 60; i++) longPart += "ก";
   Builder b;
-  auto& w = b.add("ฉัน").add("ไป").add("ตลาด").add("เขา", true).add("ไป").add("วัด").done();
+  auto& w = b.add(longPart).add("เขา", true).add("ไป").add("วัด").done();
   const auto s = split(w);
   ASSERT_EQ(s.size(), 2u);
+  EXPECT_EQ(s[0].lastWord, 0);
+  EXPECT_EQ(s[1].firstWord, 1);
+  EXPECT_EQ(s[1].lastWord, 3);
+}
+
+TEST(ReadAloudSentences, ShortThaiPiecesJoinAcrossSpaces) {
+  // "หวังหลง พรสวรรค์ ควบคุมเพลิง ระดับ" read as one sentence, not four.
+  Builder b;
+  auto& w = b.add("หวังหลง").add("พรสวรรค์", true).add("ควบคุม", true).add("เพลิง").add("ระดับ", true).done();
+  const auto s = split(w);
+  ASSERT_EQ(s.size(), 1u);
   EXPECT_EQ(s[0].firstWord, 0);
-  EXPECT_EQ(s[0].lastWord, 2);
-  EXPECT_EQ(s[1].firstWord, 3);
-  EXPECT_EQ(s[1].lastWord, 5);
+  EXPECT_EQ(s[0].lastWord, 4);
 }
 
 TEST(ReadAloudSentences, SplitsAtPunctuation) {
@@ -114,7 +126,7 @@ TEST(ReadAloudSentences, SkipsPagesWithoutText) {
 
 TEST(ReadAloudSentences, StartsFromGivenWord) {
   Builder b;
-  auto& w = b.add("ก").add("ข", true).add("ค", true).done();
+  auto& w = b.add("ก").add("ข.", true).add("ค", true).done();
   std::vector<RaSentence> out;
   splitSentences(w.data(), w.size(), 1, kRaMaxSentenceLetters, out);
   ASSERT_EQ(out.size(), 2u);

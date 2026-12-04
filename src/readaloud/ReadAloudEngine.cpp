@@ -10,8 +10,9 @@
 #include <new>
 
 namespace {
-// Streaming chunk of the spike that measured RTF 0.70 on the Plus.
-constexpr int kChunkFrames = 64;
+// Streaming chunk: 128 frames keeps synthesis ahead of playback on core 1 (RTF ~0.9
+// measured with the speaker playing; 64 frames ran close to real time).
+constexpr int kChunkFrames = 128;
 constexpr uint32_t kSentenceGapMs = 250;
 // From silence, this much audio is queued before playback starts (measured on the Plus:
 // with 12-frame first steps, 250 ms removes every underrun; first audio ~0.65 s).
@@ -22,6 +23,10 @@ constexpr float kVoiceGain = 3.5f;
 constexpr int kOutRate = 16000;
 // 16 KB as in the speed spike; internal RAM, held only while a book's voice is loaded.
 constexpr uint32_t kWorkerStack = 16384;
+// Above the loop and render tasks (priority 1, also on core 1): a page repaint takes ~1 s of
+// core 1 and, sharing it equally, starved synthesis into audible gaps. The worker sleeps
+// whenever the ring is full, so the UI still runs.
+constexpr UBaseType_t kWorkerPriority = 3;
 }  // namespace
 
 VoiceError ReadAloudEngine::load() {
@@ -69,7 +74,7 @@ VoiceError ReadAloudEngine::load() {
   quit.store(false);
   workerDone.store(false);
   TaskHandle_t handle = nullptr;
-  if (xTaskCreatePinnedToCore(workerEntry, "readaloud", kWorkerStack, this, 1, &handle, 1) != pdPASS) {
+  if (xTaskCreatePinnedToCore(workerEntry, "readaloud", kWorkerStack, this, kWorkerPriority, &handle, 1) != pdPASS) {
     unload();
     return VoiceError::NoMemory;
   }

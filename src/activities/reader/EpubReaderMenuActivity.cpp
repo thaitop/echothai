@@ -1,6 +1,9 @@
 #include "EpubReaderMenuActivity.h"
 
 #include <BlePageTurner.h>
+#if CROSSPOINT_READ_ALOUD
+#include <AudioManager.h>
+#endif
 #include <GfxRenderer.h>
 #include <HalFrontlight.h>
 #include <I18n.h>
@@ -66,6 +69,9 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, const 
   items.clear();
   items.reserve(MAX_MENU_ITEMS);
   items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
+#if CROSSPOINT_READ_ALOUD
+  if (freeink::AudioManager().present()) items.push_back({MenuAction::READ_ALOUD, StrId::STR_READ_ALOUD});
+#endif
   if (hasFootnotes) {
     items.push_back({MenuAction::FOOTNOTES, StrId::STR_FOOTNOTES});
   }

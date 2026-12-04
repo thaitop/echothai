@@ -363,6 +363,9 @@ int EpubReaderActivity::bookPercentFor(const ChapterPosition& position) const {
 
 void EpubReaderActivity::openReaderMenu() {
   pendingManualTurn = 0;
+#if CROSSPOINT_READ_ALOUD
+  if (readAloud) readAloud->pause();
+#endif
   if (usesToolbarMenu()) {
     // Reached from a child activity's result handler (footnotes, bookmarks,
     // go-to-percent... cancelled back to the menu), so the framebuffer holds
@@ -886,6 +889,10 @@ void EpubReaderActivity::loop() {
     return;
   }
 
+#if CROSSPOINT_READ_ALOUD
+  if (readAloudLoop()) return;
+#endif
+
   int selectionX = 0;
   int selectionY = 0;
   if (!atEndOfBook && SETTINGS.touchReaderControls && mappedInput.wasScreenLongPress(selectionX, selectionY)) {
@@ -1353,6 +1360,12 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
     }
     case EpubReaderMenuActivity::MenuAction::DICTIONARY: {
       openDictionaryWordSelect();
+      break;
+    }
+    case EpubReaderMenuActivity::MenuAction::READ_ALOUD: {
+#if CROSSPOINT_READ_ALOUD
+      startReadAloud();
+#endif
       break;
     }
     case EpubReaderMenuActivity::MenuAction::DISPLAY_QR: {
@@ -2268,8 +2281,14 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
   [[maybe_unused]] const bool drewClippingHighlights =
       drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
+#if CROSSPOINT_READ_ALOUD
+  if (readAloud && section) readAloud->drawHighlight(section->currentPage, orientedMarginLeft, orientedMarginTop);
+#endif
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
   renderStatusBar();
+#if CROSSPOINT_READ_ALOUD
+  if (readAloud && section) readAloud->drawControls(section->currentPage, orientedMarginLeft, orientedMarginTop);
+#endif
   const auto tBwRender = millis();
 
   if (absoluteImageGrayscale) {
@@ -2825,6 +2844,9 @@ void EpubReaderActivity::settleOverlayRefresh() {
 
 void EpubReaderActivity::openOverlay(Overlay target) {
   mappedInput.resetHomeButtonInput();
+#if CROSSPOINT_READ_ALOUD
+  if (readAloud) readAloud->pause();
+#endif
   const Overlay previous = overlay;
   const uint32_t paintsBefore = overlayPaintsAfterRender.load();
   if (!toolbarUi) toolbarUi = std::make_unique<ReaderToolbarUi>(renderer);
@@ -3711,3 +3733,141 @@ CrossPointPosition EpubReaderActivity::getCurrentPosition() const {
   }
   return localPos;
 }
+
+#if CROSSPOINT_READ_ALOUD
+void EpubReaderActivity::startReadAloud() {
+  if (!readAloud) readAloud = std::make_unique<ReadAloudSession>(renderer);
+  RenderLock lock;
+  if (!section || section->pageCount == 0) return;
+  GUI.drawPopup(renderer, tr(STR_VOICE_LOADING));
+  const VoiceError err = readAloud->start(*section, section->currentPage);
+  if (err != VoiceError::None) {
+    LOG_ERR("RA", "read aloud failed to start: %d", static_cast<int>(err));
+    GUI.drawPopup(renderer, err == VoiceError::Missing ? tr(STR_VOICE_MISSING) : tr(STR_READ_ALOUD_FAILED));
+    delay(1500);
+  }
+  readAloudSpine = currentSpineIndex;
+  readAloudPage = section->currentPage;
+  readAloudAwaitChapter = false;
+  requestUpdate();
+}
+
+bool EpubReaderActivity::handleHomeGesture() {
+  if (!readAloud || !readAloud->active()) return false;
+  {
+    RenderLock lock;
+    readAloud->stop();
+  }
+  requestUpdate();
+  return true;
+}
+
+void EpubReaderActivity::readAloudAction(const RaBarAction action) {
+  switch (action) {
+    case RaBarAction::Prev:
+      readAloud->previousSentence();
+      break;
+    case RaBarAction::Next:
+      readAloud->nextSentence();
+      break;
+    case RaBarAction::PlayPause:
+      readAloud->togglePause();
+      requestUpdate();  // the play/pause icon
+      break;
+    case RaBarAction::VolDown:
+      readAloud->changeVolume(-5);
+      break;
+    case RaBarAction::VolUp:
+      readAloud->changeVolume(5);
+      break;
+    case RaBarAction::Close:
+      readAloud->stop();
+      requestUpdate();
+      break;
+    case RaBarAction::None:
+      break;
+  }
+}
+
+bool EpubReaderActivity::readAloudLoop() {
+  if (!readAloud || !readAloud->active()) return false;
+
+  bool nextChapter = false;
+  {
+    RenderLock lock(RenderLock::Mode::Try);
+    if (lock.ownsLock()) {
+      if (currentSpineIndex >= epub->getSpineItemsCount()) {
+        readAloud->stop();  // end of book
+        return false;
+      }
+      if (section && section->pageCount > 0) {
+        if (readAloudAwaitChapter) {
+          readAloudAwaitChapter = false;
+          readAloudSpine = currentSpineIndex;
+          readAloudPage = section->currentPage;
+          readAloud->start(*section, section->currentPage);
+        } else if (readAloudSpine != currentSpineIndex || readAloudPage != section->currentPage) {
+          // The reader moved by itself (swipe, contents, percent, bookmark): read from there.
+          readAloudSpine = currentSpineIndex;
+          readAloudPage = section->currentPage;
+          readAloud->start(*section, section->currentPage);
+          requestUpdate();
+        }
+        int page = 0;
+        switch (readAloud->tick(*section, section->currentPage, page)) {
+          case ReadAloudSession::Event::ShowPage:
+            section->currentPage = page;
+            readAloudPage = page;
+            requestUpdate();
+            break;
+          case ReadAloudSession::Event::Redraw:
+            requestUpdate();
+            break;
+          case ReadAloudSession::Event::NextChapter:
+            nextChapter = true;
+            break;
+          case ReadAloudSession::Event::None:
+            break;
+        }
+      }
+    }
+  }
+  if (nextChapter) {
+    readAloudAwaitChapter = true;
+    skipPages(1);
+    requestUpdate();
+  }
+
+  // Volume keys report BTN_UP/BTN_DOWN too, so they go first.
+  if (gpio.wasVolumeKeyPressed(true)) {
+    readAloud->changeVolume(5);
+    return true;
+  }
+  if (gpio.wasVolumeKeyPressed(false)) {
+    readAloud->changeVolume(-5);
+    return true;
+  }
+  int x = 0, y = 0;
+  if (mappedInput.wasScreenTapped(x, y)) {
+    const RaBarAction action = readAloud->hitControls(x, y);
+    if (action != RaBarAction::None) {
+      readAloudAction(action);
+      return true;
+    }
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::PageBack)) {
+    readAloudAction(RaBarAction::Prev);
+    return true;
+  }
+  if (mappedInput.wasPressed(MappedInputManager::Button::PageForward)) {
+    readAloudAction(RaBarAction::Next);
+    return true;
+  }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    readAloudAction(RaBarAction::PlayPause);
+    return true;
+  }
+  // Page turns by touch fall through: the next frame restarts reading on the new page.
+  return false;
+}
+#endif

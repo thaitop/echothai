@@ -245,6 +245,11 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Value(StrId::STR_WARMTH, &CrossPointSettings::frontlightWarmth, {0, 100, 5}, "frontlightWarmth"));
 #endif
   emit(SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &CrossPointSettings::frontlightOn, "frontlightOn"));
+#if CROSSPOINT_READ_ALOUD
+  // Read-aloud volume: set by the reader's controls, persisted like the frontlight.
+  emit(SettingInfo::Value(StrId::STR_READ_ALOUD_VOLUME, &CrossPointSettings::readAloudVolume, {0, 100, 5},
+                          "readAloudVolume"));
+#endif
 
   // --- KOReader Sync (web-only, uses KOReaderCredentialStore) ---
   emit(SettingInfo::DynamicString(

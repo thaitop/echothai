@@ -20,6 +20,9 @@
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
 #include "components/OptionPopup.h"
+#if CROSSPOINT_READ_ALOUD
+#include "readaloud/ReadAloudSession.h"
+#endif
 
 class EpubReaderActivity final : public ReaderActivity {
 #ifdef BOARD_HAS_PSRAM
@@ -117,6 +120,21 @@ class EpubReaderActivity final : public ReaderActivity {
   int autoTurnOption = 0;  // current auto page-turn rate index (More panel)
   std::vector<EpubReaderMenuActivity::MenuItem> moreItems;
   EpubReaderMenuActivity::MenuAction selectedMenuAction = EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER;
+
+#if CROSSPOINT_READ_ALOUD
+  // Read aloud: created on first use, keeps the voice loaded until the reader closes.
+  std::unique_ptr<ReadAloudSession> readAloud;
+  // The page the session reads from; any other page shown restarts it there.
+  int readAloudSpine = -1;
+  int readAloudPage = -1;
+  bool readAloudAwaitChapter = false;
+  void startReadAloud();
+  // Feeds the session and follows the voice; true when this frame's input was used.
+  bool readAloudLoop();
+  void readAloudAction(RaBarAction action);
+  bool preventAutoSleep() override { return readAloud && readAloud->playing(); }
+  bool handleHomeGesture() override;
+#endif
 
   // Footnote support
   std::vector<FootnoteEntry> currentPageFootnotes;
