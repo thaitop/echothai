@@ -650,3 +650,26 @@ TEST(ReleaseJsonParser, ChunkedRealisticEveryBoundary) {
     EXPECT_EQ(p.getFirmwareSize(), 9999u) << "split=" << split;
   }
 }
+
+// The latest.json that scripts/publish_release.py writes for the EchoThai host.
+TEST(ReleaseJsonParser, EchoThaiLatestJson) {
+  const char* json = R"({
+  "tag_name": "et-2",
+  "assets": [
+    {
+      "name": "echothai-et-2-metalio_eink4_plus.bin",
+      "size": 6465760,
+      "browser_download_url": "https://echothai-ota.thaitoptecs.workers.dev/et-2/echothai-et-2-metalio_eink4_plus.bin"
+    }
+  ]
+})";
+  ReleaseJsonParser p;
+  p.setFirmwareAssetName("echothai-et-2-metalio_eink4_plus.bin");
+  p.feed(json, strlen(json));
+
+  EXPECT_STREQ(p.getTagName(), "et-2");
+  ASSERT_TRUE(p.foundFirmware());
+  EXPECT_STREQ(p.getFirmwareUrl(),
+               "https://echothai-ota.thaitoptecs.workers.dev/et-2/echothai-et-2-metalio_eink4_plus.bin");
+  EXPECT_EQ(p.getFirmwareSize(), 6465760u);
+}

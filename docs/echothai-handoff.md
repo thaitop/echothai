@@ -51,11 +51,28 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    `/.crosspoint` SD paths, the plugin User-Agent `CrossPoint`, and the SDK OPDS
    User-Agent (`OpdsImplicitAuth.cpp`). Still CrossPoint: web footer (item 6), user docs
    (`docs/webserver.md`, `docs/troubleshooting.md`, `USER_GUIDE.md`).
-4. **Updates (OTA):** `src/network/OtaUpdater.cpp` checks `thaitop/crosspoint-thai`
-   releases. Their `th-<N>` tags never match `et-<N>`, so OTA finds nothing until
-   EchoThai has its own release host. The asset name is `crosspoint-<tag><suffix>.bin`
-   (`OtaUpdater.cpp`). A device still on a `-th` build accepts CrossPoint Thai OTA: flash
-   it over USB.
+4. **Updates (OTA):** code done 2026-12-04; host not deployed yet. The firmware reads
+   `<ota_host>/latest.json` (`[crosspoint] ota_host` in `platformio.ini`), served from R2
+   bucket `echothai-releases` by the Worker in `release-host/`. A device only takes a
+   higher `et-<N>`; to roll back, publish older code under a higher number. A device
+   still on a `-th` build accepts CrossPoint Thai OTA: flash it over USB.
+
+   First setup (once):
+   1. In the Cloudflare dashboard, turn on R2 (it needs a payment method, even on the
+      free plan).
+   2. `cd release-host && npx wrangler login` (if not logged in).
+   3. `npx wrangler r2 bucket create echothai-releases`
+   4. `npx wrangler deploy`. The URL it prints must equal `ota_host`; if not, change
+      `ota_host` and rebuild.
+   5. `curl -sI <ota_host>/latest.json` answers 404 until the first release.
+
+   Publish a release:
+   1. Raise `[crosspoint] echo_release` in `platformio.ini` (the script refuses a
+      number that is already published).
+   2. `pio run -e metalio_eink4_plus`
+   3. `python3 scripts/publish_release.py --dry-run`, then without `--dry-run`.
+   4. `curl -s <ota_host>/latest.json` shows the new tag.
+   5. On a device with a lower `et-<N>`: Settings > Check for updates.
 5. **Flasher:** the web flasher lives in the public repo (`web-flasher/`, `devices.json`,
    install counter Worker). EchoThai needs its own page or a private download.
 6. **Credits screen and licenses:** ship in the firmware the MIT notices (CrossPoint,
@@ -80,4 +97,5 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
 ## Before going back to CrossPoint Thai on the Plus
 
 The Plus runs this EchoThai build. To return it to public firmware, flash th5 (or later)
-from the web flasher or SD card. Do not OTA-test EchoThai until item 4 is done.
+from the web flasher or SD card. OTA-test EchoThai only after the Worker is deployed and
+a release is published.

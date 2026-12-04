@@ -1,0 +1,9 @@
+# Serves EchoThai OTA files from R2. Deploy: cd release-host && npx wrangler deploy
+# Create the bucket once with: npx wrangler r2 bucket create echothai-releases
+name = "echothai-ota"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "echothai-releases"
