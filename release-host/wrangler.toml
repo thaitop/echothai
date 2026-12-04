@@ -1,4 +1,5 @@
-# Serves EchoThai OTA files from R2. Deploy: cd release-host && npx wrangler deploy
+# Serves EchoThai OTA and web-flasher files from R2 (the page itself is on Pages: flasher/).
+# Deploy: cd release-host && npx wrangler deploy
 # Create the bucket once with: npx wrangler r2 bucket create echothai-releases
 name = "echothai-ota"
 main = "worker.js"

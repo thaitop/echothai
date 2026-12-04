@@ -1,15 +1,20 @@
-// Read-only EchoThai release host (OTA). scripts/publish_release.py uploads:
-//   latest.json             GitHub-style release JSON the firmware reads
-//   et-<N>/<firmware>.bin   firmware for release et-<N>
-// Range requests get 206 so the firmware can resume a broken download.
-const KEY = /^(latest\.json|et-\d+\/[A-Za-z0-9._-]+\.bin)$/;
+// Read-only EchoThai release host. scripts/publish_release.py uploads:
+//   latest.json             GitHub-style release JSON the firmware reads (OTA)
+//   flasher.json            ESP Web Tools manifest the web flasher (site/) reads
+//   et-<N>/<firmware>.bin   OTA firmware and web-flasher parts for release et-<N>
+// The flasher page (flasher/, on Cloudflare Pages) fetches these from another
+// origin, so every answer allows any origin: the files are public anyway.
+// ?sd asks for the firmware as a download named firmware.bin (SD-card update).
+// Range requests get 206 so the firmware can resume.
+const KEY = /^(latest\.json|flasher\.json|et-\d+\/[A-Za-z0-9._-]+\.bin)$/;
 
 export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405 });
     }
-    const key = new URL(request.url).pathname.slice(1);
+    const url = new URL(request.url);
+    const key = url.pathname.slice(1);
     if (!KEY.test(key)) return new Response("not found", { status: 404 });
 
     // Only "bytes=first-" and "bytes=first-last" (what the firmware sends); any other
@@ -30,8 +35,10 @@ export default {
     object.writeHttpMetadata(headers);
     headers.set("etag", object.httpEtag);
     headers.set("accept-ranges", "bytes");
-    // latest.json changes with every release; a release's files never change.
-    headers.set("cache-control", key === "latest.json" ? "max-age=60" : "public, max-age=31536000, immutable");
+    headers.set("access-control-allow-origin", "*");
+    if (url.searchParams.has("sd")) headers.set("content-disposition", 'attachment; filename="firmware.bin"');
+    // The JSON files change with every release; a release's files never change.
+    headers.set("cache-control", key.endsWith(".json") ? "max-age=60" : "public, max-age=31536000, immutable");
 
     let status = 200;
     let length = object.size;

@@ -19,7 +19,7 @@ function bucket(objects) {
     },
   };
 }
-const env = { RELEASES: bucket({ "latest.json": "{}", "et-1/echothai-et-1-metalio_eink4_plus.bin": "bin" }) };
+const env = { RELEASES: bucket({ "latest.json": "{}", "flasher.json": "{}", "et-1/echothai-et-1-metalio_eink4_plus.bin": "bin" }) };
 const get = (path, method = "GET", headers = {}) =>
   worker.fetch(new Request(`https://h${path}`, { method, headers }), env);
 
@@ -28,6 +28,24 @@ test("serves latest.json with a short cache", async () => {
   assert.equal(res.status, 200);
   assert.equal(await res.text(), "{}");
   assert.equal(res.headers.get("cache-control"), "max-age=60");
+});
+
+test("serves the flasher manifest with a short cache", async () => {
+  const res = await get("/flasher.json");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "max-age=60");
+});
+
+test("lets the flasher page on another origin read files", async () => {
+  const res = await get("/et-1/echothai-et-1-metalio_eink4_plus.bin");
+  assert.equal(res.headers.get("access-control-allow-origin"), "*");
+  assert.equal(res.headers.get("content-disposition"), null);
+});
+
+test("?sd downloads the firmware as firmware.bin", async () => {
+  const res = await get("/et-1/echothai-et-1-metalio_eink4_plus.bin?sd");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-disposition"), 'attachment; filename="firmware.bin"');
 });
 
 test("serves release firmware with its size", async () => {

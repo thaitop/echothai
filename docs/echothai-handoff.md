@@ -74,8 +74,28 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    3. `python3 scripts/publish_release.py --dry-run`, then without `--dry-run`.
    4. `curl -s <ota_host>/latest.json` shows the new tag.
    5. On a device with a lower `et-<N>`: Settings > Check for updates.
-5. **Flasher:** the web flasher lives in the public repo (`web-flasher/`, `devices.json`,
-   install counter Worker). EchoThai needs its own page or a private download.
+5. **Flasher (done 2026-12-04):** deployed; owner flashed et-2 to the Plus from it. A public
+   page on Cloudflare Pages (project `echothai`, https://echothai.pages.dev) for
+   the Plus only, cut down from the CrossPoint Thai flasher (no model picker, no install
+   counter, no "what's new"). The page is `flasher/` (not `web-flasher/`, so merges from
+   CrossPoint Thai do not touch it). It reads `flasher.json` and the firmware from the
+   release host (`RELEASE_HOST` in `flasher/flasher.js` must equal `ota_host`); the
+   Worker sends `access-control-allow-origin: *`, and `?sd` makes the firmware a
+   `firmware.bin` download for SD-card updates. `publish_release.py` also uploads, per
+   release, `et-<N>/echothai-et-<N>-boot.bin` (bootloader and partition table, up to
+   nvs) and `-app.bin` (from 0xE000), split from `firmware.factory.bin`, so an install
+   keeps nvs (device secret); then `flasher.json` (ESP Web Tools manifest) before
+   `latest.json`.
+   First deploy (done):
+   1. `cd release-host && npx wrangler deploy` (CORS and `?sd`).
+   2. `python3 scripts/publish_release.py --force` to add the flasher files to the
+      published et-2 (the local build matched it byte for byte on 2026-12-04; check
+      again with `cmp` before using `--force`).
+   3. From the repository root: `npx wrangler pages project create echothai
+      --production-branch main`, then `npx wrangler pages deploy flasher
+      --project-name echothai --branch main`. If `echothai` is taken, Pages gives
+      another subdomain; nothing in the code depends on it.
+   Page changes need only step 3's deploy. Do not share the link before items 6 and 7.
 6. **Credits screen and licenses:** ship in the firmware the MIT notices (CrossPoint,
    FreeInk SDK), Apache-2.0 vtts (`lib/Vtts/LICENSE`, `NOTICE`) and the Som-TTS CC BY 4.0
    credit (in `lib/Vtts/NOTICE`). `scripts/build_release_license.py` already adds the vtts

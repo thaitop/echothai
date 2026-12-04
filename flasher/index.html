@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EchoThai · ติดตั้งเฟิร์มแวร์ลง Metalio E-Ink4-Plus</title>
+    <meta
+      name="description"
+      content="ติดตั้งเฟิร์มแวร์ EchoThai ลง Metalio E-Ink4-Plus จาก browser อ่านหนังสือไทยออกเสียงได้ในเครื่อง"
+    />
+    <meta name="theme-color" content="#fcfaf5" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/noto-sans-thai-thai.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap">
+        <a class="wordmark" href="./">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="2.5" width="16" height="19" rx="2.5" />
+            <path d="M8 7.5h8M8 11h8M8 14.5h5" stroke-linecap="round" />
+          </svg>
+          EchoThai
+        </a>
+        <nav aria-label="ลิงก์">
+          <a href="#install">ติดตั้ง</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-text">
+          <div class="hero-meta">
+            <p class="badge">เวอร์ชันล่าสุด <span data-release>—</span></p>
+          </div>
+          <h1>
+            <span class="nb">หนังสือไทย</span> <mark class="nb">อ่านออกเสียง</mark> <span class="nb">ให้ฟังได้ในเครื่อง</span>
+          </h1>
+          <p class="lead">
+            เฟิร์มแวร์ EchoThai สำหรับ <span class="nb">Metalio E-Ink4-Plus</span> เท่านั้น ต่อยอดจาก CrossPoint ภาษาไทย
+            และเพิ่มการอ่านออกเสียงภาษาไทยที่ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต เสียบสาย USB แล้วกดติดตั้งจาก browser ได้เลย
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-lg" href="#install">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+              </svg>
+              ติดตั้งเลย
+            </a>
+            <svg class="doodle" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M112 48c-18 6-46 4-64-8S22 14 10 12" />
+              <path d="M18 5 9 12l8 8" />
+            </svg>
+            <p class="aside">ใช้เวลาประมาณ 1–2 นาที</p>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <div class="fan">
+            <figure class="screen fan-side fan-left">
+              <img src="images/home-ledger.png" width="684" height="1216" alt="หน้า Home ธีม Ledger: หนังสือเล่มปัจจุบันและหนังสือล่าสุดพร้อมความคืบหน้า" />
+            </figure>
+            <figure class="screen fan-center fan-center-left">
+              <img src="images/home-calendar.png" width="684" height="1216" alt="หน้า Home ธีม Calendar: นาฬิกาตัวเลขจุด เวลาอ่านวันนี้ และปฏิทินเดือนที่วงกลมเข้มตามเวลาอ่าน" />
+            </figure>
+            <figure class="screen fan-center fan-center-right">
+              <img src="images/home-shelf.png" width="684" height="1216" alt="หน้า Home ธีม Shelf: หนังสือเล่มปัจจุบัน ปกหนังสือที่อ่านล่าสุด และตารางเวลาอ่าน 30 วัน" />
+            </figure>
+            <figure class="screen fan-side fan-right">
+              <img src="images/home-today.png" width="684" height="1216" alt="หน้า Home ธีม Today: กราฟเวลาอ่าน 7 วันล่าสุด" />
+            </figure>
+            <p class="fan-caption">ธีมหน้า Home 4 แบบ <span>Ledger · Calendar · Shelf · Today</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-title">
+        <div class="wrap">
+          <div class="install-head">
+            <h2 id="install-title">ติดตั้งในคลิกเดียว</h2>
+            <p>ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ การตั้งค่าและหนังสือในเครื่องยังอยู่ครบ</p>
+          </div>
+
+          <ol class="steps">
+            <li><strong>เสียบสาย USB-C</strong>ต่อ E-Ink4-Plus กับคอมพิวเตอร์ แล้วเปิดเครื่อง</li>
+            <li><strong>กดติดตั้ง</strong>ที่ปุ่มด้านล่าง</li>
+            <li><strong>เลือกพอร์ตแล้วรอ</strong>ประมาณ 1–2 นาที ห้ามถอดสายระหว่างนั้น</li>
+          </ol>
+
+          <aside class="ota-note" aria-labelledby="ota-title">
+            <span class="ota-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 8.8a15 15 0 0 1 20 0M5 12.4a10 10 0 0 1 14 0M8.5 15.9a5 5 0 0 1 7 0" />
+                <circle cx="12" cy="19.5" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <div>
+              <h3 id="ota-title"><span class="nb">ติดตั้งครั้งเดียว</span> <span class="nb">ครั้งต่อไป</span><span class="nb">อัปเดตผ่าน Wi-Fi</span></h3>
+              <p>บนเครื่อง ไปที่ Settings → General → ตรวจหาอัปเดต เครื่องจะดาวน์โหลด EchoThai รุ่นใหม่เอง ไม่ต้องเสียบสาย</p>
+              <p class="ota-warn">เครื่องที่ยังเป็น CrossPoint ภาษาไทย ให้ลง EchoThai จากหน้านี้ก่อน เพราะการตรวจหาอัปเดตบน CrossPoint ภาษาไทยจะได้ CrossPoint ภาษาไทยรุ่นใหม่ ไม่ใช่ EchoThai</p>
+            </div>
+          </aside>
+
+          <div class="devices">
+            <article class="device" id="install-eink4plus" aria-labelledby="eink4plus-title" data-flash data-name="E-Ink4-Plus">
+              <div class="device-top">
+                <h3 id="eink4plus-title"><span class="nb">Metalio E-Ink4-Plus</span></h3>
+                <p class="chip">ESP32-S31 · 684 × 1216</p>
+                <p>รุ่นเดียวที่ EchoThai รองรับ เมนูมีภาษาไทยและอังกฤษ</p>
+              </div>
+              <div class="device-body">
+                <div class="release-info" data-release-info hidden></div>
+                <button class="btn btn-lg" data-flash-start>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v10M8 9l4 4 4-4M6 21h12a2 2 0 0 0 2-2v-3H4v3a2 2 0 0 0 2 2Z" />
+                  </svg>
+                  ติดตั้งลง <span class="nb">E-Ink4-Plus</span>
+                </button>
+                <p class="unsupported" data-flash-unsupported hidden>browser นี้ติดตั้งผ่าน USB ไม่ได้ เปิดหน้านี้ด้วย Chrome หรือ Edge บนคอมพิวเตอร์ (ผ่าน https) หรืออัปเดตผ่าน SD card ด้านล่าง</p>
+                <details class="sd" data-sd hidden>
+                  <summary>flash ผ่าน USB ไม่ได้? อัปเดตผ่าน SD&nbsp;card</summary>
+                  <ol>
+                    <li>ใช้ได้กับเครื่องที่ลง CrossPoint ภาษาไทยหรือ EchoThai ไว้แล้วเท่านั้น ดาวน์โหลดไฟล์เฟิร์มแวร์ ไฟล์จะชื่อ <code>firmware.bin</code></li>
+                    <li>คัดลอกไปไว้ที่ root ของ SD card แล้วใส่การ์ดกลับเข้าเครื่อง</li>
+                    <li>บนเครื่อง ไปที่ Settings → General → SD Card Firmware Update</li>
+                  </ol>
+                  <a class="btn btn-outline" data-sd-download>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+                    </svg>
+                    ดาวน์โหลด firmware.bin
+                  </a>
+                </details>
+              </div>
+            </article>
+          </div>
+
+          <div class="after">
+            <h3>หลังติดตั้งเสร็จ</h3>
+            <ol>
+              <li>ไปที่ Settings → General → Language แล้วเลือก <strong>ไทย</strong></li>
+              <li>ตั้งเวลาที่ Settings → General → Clock เพื่อให้บันทึกเวลาอ่านและปฏิทินไทยทำงาน</li>
+              <li>การอ่านออกเสียงต้องมีไฟล์เสียง <code>somjeed.vtts</code> ในโฟลเดอร์ <code>/voice/</code> บน SD card</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="disclaimer" aria-labelledby="disclaimer-title">
+      <div class="wrap">
+        <h2 id="disclaimer-title">ข้อควรทราบ</h2>
+        <ul>
+          <li>เฟิร์มแวร์นี้แจกให้ใช้ตามสภาพ ไม่มีการรับประกันใดๆ การติดตั้งเป็นความรับผิดชอบของผู้ใช้เอง</li>
+          <li>
+            ถ้าอยากกลับไปใช้ CrossPoint ภาษาไทย ติดตั้งจาก
+            <a class="nb" href="https://thaitop.github.io/crosspoint-thai/#install-eink4plus">web flasher ของ CrossPoint ภาษาไทย</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="colophon">
+      <div class="wrap">
+        <p>ไม่มีส่วนเกี่ยวข้องกับ Metalio หรือผู้ผลิตรายใด และไม่ใช่รุ่นทางการของ CrossPoint</p>
+        <nav aria-label="ลิงก์ท้ายหน้า">
+          <a href="https://github.com/thaitop/crosspoint-thai">CrossPoint ภาษาไทย</a>
+          <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint ต้นฉบับ</a>
+        </nav>
+      </div>
+    </footer>
+
+    <dialog id="flash-dialog" class="flash-dialog" aria-live="polite">
+      <div data-view></div>
+    </dialog>
+
+    <script type="module" src="flasher.js"></script>
+  </body>
+</html>
