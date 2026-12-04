@@ -7,17 +7,11 @@ function bucket(objects) {
     async get(key, options) {
       if (!(key in objects)) return null;
       const full = objects[key];
-      // Mimics R2: "bytes=N-" gives {offset}; N past the end throws.
-      let range;
-      const header = options?.range?.get("range");
-      if (header) {
-        const offset = Number(header.match(/^bytes=(\d+)-$/)[1]);
-        if (offset >= full.length) throw new Error("InvalidRange");
-        range = { offset };
-      }
+      // Mimics R2: {offset, length?}; an offset past the end throws.
+      const range = options?.range;
+      if (range && range.offset >= full.length) throw new Error("InvalidRange");
       return {
-        body: range ? full.slice(range.offset) : full,
-        range,
+        body: range ? full.slice(range.offset, range.length === undefined ? undefined : range.offset + range.length) : full,
         size: full.length,
         httpEtag: '"e"',
         writeHttpMetadata(h) { h.set("content-type", "application/octet-stream"); },
@@ -67,4 +61,18 @@ test("resumes with 206 and an exact content-range", async () => {
 test("range past the end is 416", async () => {
   const res = await get("/et-1/echothai-et-1-metalio_eink4_plus.bin", "GET", { range: "bytes=9-" });
   assert.equal(res.status, 416);
+});
+
+test("a closed range gets exactly those bytes", async () => {
+  const res = await get("/et-1/echothai-et-1-metalio_eink4_plus.bin", "GET", { range: "bytes=0-1" });
+  assert.equal(res.status, 206);
+  assert.equal(res.headers.get("content-range"), "bytes 0-1/3");
+  assert.equal(res.headers.get("content-length"), "2");
+  assert.equal(await res.text(), "bi");
+});
+
+test("an unsupported range form gets the whole file", async () => {
+  const res = await get("/et-1/echothai-et-1-metalio_eink4_plus.bin", "GET", { range: "bytes=-1" });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "bin");
 });

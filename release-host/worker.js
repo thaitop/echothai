@@ -12,12 +12,16 @@ export default {
     const key = new URL(request.url).pathname.slice(1);
     if (!KEY.test(key)) return new Response("not found", { status: 404 });
 
-    const ranged = request.headers.has("range");
+    // Only "bytes=first-" and "bytes=first-last" (what the firmware sends); any other
+    // Range is ignored and gets the whole file, as HTTP allows.
+    const match = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") ?? "");
+    const first = match ? Number(match[1]) : 0;
+    const last = match && match[2] !== "" ? Number(match[2]) : Infinity;
     let object;
     try {
-      object = await env.RELEASES.get(key, ranged ? { range: request.headers } : undefined);
+      object = await env.RELEASES.get(key, match ? { range: { offset: first, length: last === Infinity ? undefined : last - first + 1 } } : undefined);
     } catch (error) {
-      if (ranged) return new Response(null, { status: 416 });  // R2 rejects a range past the end
+      if (match) return new Response(null, { status: 416 });  // R2 rejects a range past the end
       throw error;
     }
     if (!object) return new Response("not found", { status: 404 });
@@ -31,11 +35,10 @@ export default {
 
     let status = 200;
     let length = object.size;
-    if (ranged && object.range) {
-      const r = object.range;
-      const first = "suffix" in r ? object.size - r.suffix : r.offset;
-      length = "suffix" in r ? r.suffix : (r.length ?? object.size - first);
-      headers.set("content-range", `bytes ${first}-${first + length - 1}/${object.size}`);
+    if (match) {
+      const end = Math.min(last, object.size - 1);
+      length = end - first + 1;
+      headers.set("content-range", `bytes ${first}-${end}/${object.size}`);
       status = 206;
     }
     headers.set("content-length", String(length));
