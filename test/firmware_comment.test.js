@@ -78,7 +78,7 @@ test('no baseline run and non-develop targets', async () => {
   assert.match(await comparison(f), /does not target develop/);
 });
 test('publisher retains partial downloads and creates one comment', async () => {
-  const f = fixture(); f.records[20].push({name: 'firmware.bin', id: 30});
+  const f = fixture(); f.records[20].push({name: 'firmware-metalio_eink4_plus.bin', id: 30});
   await publish(f);
   assert.equal(f.posted.length, 1);
   assert.match(f.posted[0].body, /artifacts\/30/);

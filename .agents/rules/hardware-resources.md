@@ -20,9 +20,8 @@ and PSRAM capabilities. S3 does not by itself guarantee usable PSRAM or touch;
 X4 Classic is a button-only board. Keep C3 operation viable when adding a
 capability available only on richer boards.
 
-CrossPoint's checked-in build and release targets are `default` (X3/X4),
-`sticky`, `x4pro`, `x4c`, `papermono`, and `metalio_eink4`. Inspect the current
-workflow matrices for coverage. Additional SDK profiles are not automatically
+EchoThai's only checked-in build target is `metalio_eink4_plus` (Metalio
+E-Ink4-Plus). Inspect the current workflow matrices for coverage. Additional SDK profiles are not automatically
 CrossPoint release targets or evidence of device verification.
 
 Budget internal RAM and PSRAM separately with `HalMemory::getInternalHeap()`

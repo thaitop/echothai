@@ -31,12 +31,17 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
 - `lib/hal/HalPowerManager`: `Lock` is counted.
 - `src/main.cpp`: a claimed short Power press leaves only a hold longer than 400 ms to sleep.
 - `src/activities/Activity.h`, `ActivityManager`: `claimsPowerClick()`, `requestsSleep()`.
-- `platformio.ini`: base `lib_ignore` has `Vtts`; the Plus env resets it to `BLE`.
+- `platformio.ini`: base `lib_ignore` no longer lists `Vtts` (the Plus is the only env).
 
 ## What the split still needs
 
-1. **Repository:** a private repo for EchoThai, from `echothai/read-aloud`. Decide what
-   happens to the other board envs (EchoThai is Metalio only).
+1. **Repository (done 2026-12-04):** private `thaitop/echothai`, branch `main`, full
+   history. The build has only `metalio_eink4_plus`; upstream release workflows are gone.
+   When merging CrossPoint Thai, keep the deletion for conflicts in removed envs or files.
+   Still stale: `README.md`, `docs/contributing/` build examples,
+   `scripts/firmware_size_history.py` (`--env` default), `scripts/git_branch.py` env list.
+   CI `pio check` now runs on the Plus env and is not yet proven; CI runs only on
+   `develop` pushes and pull requests.
 2. **SDK:** push SDK `7c15d42` to a remote the new repo can use; update `.gitmodules`.
 3. **Name and version:** the firmware still reports `CROSSPOINT_VERSION` `2.1.0-th5`
    and the CrossPoint name. Pick EchoThai's version scheme and name strings.
