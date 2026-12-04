@@ -128,6 +128,9 @@ class EpubReaderActivity final : public ReaderActivity {
   int readAloudSpine = -1;
   int readAloudPage = -1;
   bool readAloudAwaitChapter = false;
+  // The page whose next render only moves the highlight: no cleanup refresh for it.
+  int readAloudHighlightSpine = -1;
+  int readAloudHighlightPage = -1;
   unsigned long readAloudAwaitSince = 0;
   void startReadAloud();
   void closeReadAloud();

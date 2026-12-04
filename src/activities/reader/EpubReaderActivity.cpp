@@ -2278,7 +2278,16 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   const bool pageHasImagesNeedingDecode = pageHasImages && page->hasImagesNeedingDecode();
   const bool manualRefreshPending = forcedRefreshPending;
   forcedRefreshPending = false;
-  const bool cleanImageBasePending = manualRefreshPending || pagesUntilFullRefresh <= 1;
+  bool highlightRedraw = false;
+#if CROSSPOINT_READ_ALOUD
+  highlightRedraw =
+      readAloudHighlightSpine == currentSpineIndex && section && readAloudHighlightPage == section->currentPage;
+  readAloudHighlightSpine = -1;
+  readAloudHighlightPage = -1;
+#endif
+  // An image page leaves the next render a HALF base; a highlight moving on the
+  // same image page would then flash on every sentence.
+  const bool cleanImageBasePending = manualRefreshPending || (pagesUntilFullRefresh <= 1 && !highlightRedraw);
   const bool needsTextGrayscale = SETTINGS.textAntiAliasing;
   const bool needsAnyGrayscale = needsTextGrayscale || pageHasImages;
   const bool absoluteImageGrayscale =
@@ -3979,6 +3988,8 @@ bool EpubReaderActivity::readAloudLoop() {
               readAloud->onPainted();
             } else {
               readAloud->holdForPaint();
+              readAloudHighlightSpine = currentSpineIndex;
+              readAloudHighlightPage = section->currentPage;
               requestUpdate();
             }
             break;
