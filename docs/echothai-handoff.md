@@ -1,0 +1,70 @@
+# EchoThai split: handoff (2026-12-04)
+
+EchoThai is the planned closed-source firmware for Metalio devices only. It carries
+read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code.
+
+## Where the work is
+
+- Worktree: `../crosspoint-thai-eink4plus-up`, branch `echothai/read-aloud` (local only,
+  never pushed). It starts from `85132f7f` (thai-eink4plus, th5).
+- Commits, oldest first:
+  - `37857c41` docs: design and plan
+    (`docs/superpowers/specs/2026-12-04-plus-read-aloud-design.md`, read its "As built" part)
+  - `ea1fb92e` vendored vtts (`lib/Vtts`, see `lib/Vtts/PIN`)
+  - `55dd001d` sentence splitter; `791a39c5` PCM ring, resampler, stream header
+  - `2af5e0b8` volume keys (HAL)
+  - `5b80dbd2` engine; `c34b6828` reader session, highlight, control bar
+  - `7f1d30b5` screen-off listening; `9c104de3` listening screen
+  - `7e447876` handoff review fixes
+- Decision ledger (rulings, deferred minors):
+  `.superpowers/sdd/2026-12-04-plus-read-aloud/progress.md` (git-ignored, copy it before
+  cleaning the worktree).
+- FreeInk SDK: the firmware pins `7c15d42` (volume keys vs bezel keys). It exists only on
+  the local SDK branch `thai-eink4plus-readaloud` in `freeink-sdk/`. `.gitmodules` points
+  to `thaitop/freeink-sdk` branch `thai-eink4plus`. A fresh clone cannot build until this
+  commit is pushed to a remote the EchoThai repo can reach.
+- Voice: `/voice/somjeed.vtts` on the SD card. It is built from `~/Documents/GitHub/somjeed`
+  (`build/kaggle/out/joint/final.vtts`, latent padded to 112).
+
+## Shared code that EchoThai changes (owner: never port to CrossPoint Thai)
+
+- `lib/hal/HalPowerManager`: `Lock` is counted.
+- `src/main.cpp`: a claimed short Power press leaves only a hold longer than 400 ms to sleep.
+- `src/activities/Activity.h`, `ActivityManager`: `claimsPowerClick()`, `requestsSleep()`.
+- `platformio.ini`: base `lib_ignore` has `Vtts`; the Plus env resets it to `BLE`.
+
+## What the split still needs
+
+1. **Repository:** a private repo for EchoThai, from `echothai/read-aloud`. Decide what
+   happens to the other board envs (EchoThai is Metalio only).
+2. **SDK:** push SDK `7c15d42` to a remote the new repo can use; update `.gitmodules`.
+3. **Name and version:** the firmware still reports `CROSSPOINT_VERSION` `2.1.0-th5`
+   and the CrossPoint name. Pick EchoThai's version scheme and name strings.
+4. **Updates (OTA):** `src/network/ThaiRelease.h` checks `thaitop/crosspoint-thai`
+   releases. EchoThai must check its own release host, or an OTA brings the device back
+   to public CrossPoint Thai and removes read aloud.
+5. **Flasher:** the web flasher lives in the public repo (`web-flasher/`, `devices.json`,
+   install counter Worker). EchoThai needs its own page or a private download.
+6. **Credits screen and licenses:** ship in the firmware the MIT notices (CrossPoint,
+   FreeInk SDK), Apache-2.0 vtts (`lib/Vtts/LICENSE`, `NOTICE`) and the Som-TTS CC BY 4.0
+   credit (in `lib/Vtts/NOTICE`). `scripts/build_release_license.py` already adds the vtts
+   files to the release LICENSE.
+7. **EPDiy (LGPL-3.0, static link):** its modified sources are public in
+   `thaitop/freeink-sdk`. A closed binary still has to let users relink with a changed
+   EPDiy (for example by shipping object files). Make that plan before the first release.
+8. **Voice delivery:** how users get `somjeed.vtts` on the SD card (download page, flasher).
+   The missing-voice popup does not say the path.
+
+## Limits to know
+
+- Flash: 98.4% of the 6.25 MB app partition (about 104 KB left). The credits screen and
+  new strings need room: drop features or change the partition table.
+- Thai i18n blob is full (6 bytes left). New Thai strings need room first.
+- RAM: with the voice loaded about 49 KB internal heap is free; PNG images (60 KB) do not
+  decode until read aloud is closed.
+- Not yet measured: battery drain per hour with the screen off.
+
+## Before going back to CrossPoint Thai on the Plus
+
+The Plus runs this EchoThai build. To return it to public firmware, flash th5 (or later)
+from the web flasher or SD card. Do not OTA-test EchoThai until item 4 is done.
