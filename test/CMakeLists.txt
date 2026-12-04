@@ -137,3 +137,4 @@ add_test(NAME thai_lunar_table COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOU
 add_test(NAME recursive_dictionary COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_recursive_dictionary.py)
 add_subdirectory(vtts_thai_frontend)
 add_subdirectory(vtts_synth)
+add_subdirectory(readaloud_sentences)
