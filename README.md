@@ -192,6 +192,8 @@ flash ผ่าน USB ด้วย `pio run -e metalio_eink4_plus -t upload`
 - **ไฟล์เสียง "ส้มจี๊ด" (`somjeed.vtts`) ไม่ได้อยู่ในเฟิร์มแวร์และไม่ใช่ GPLv3**
   แจกภายใต้ CC BY-NC-ND 4.0 ดูเงื่อนไขที่ [licenses/somjeed-voice.md](./licenses/somjeed-voice.md)
 - ตัวสังเคราะห์เสียง vtts (Apache-2.0); เสียงฝึกจากชุดข้อมูล Som-TTS ของ PyThaiNLP (CC BY 4.0)
+- ตารางคำภาษาอังกฤษ `th_en.bin` (CC BY 4.0): จากพจนานุกรมทับศัพท์ไทย-อังกฤษของ Wannaphong Phatthiyaphaibun
+  (CC BY 4.0) และ CMU Pronouncing Dictionary (BSD 2-clause) ดู [licenses/th-en-table.md](./licenses/th-en-table.md)
 - อักษรไทยในฟอนต์ UI: Noto Sans Thai (SIL Open Font License)
 - ตารางปีจันทรคติไทย: [python-holidays](https://github.com/vacanza/holidays) (MIT)
 - พจนานุกรมตัดคำ: ICU `thaidict.txt` (Unicode License V3)

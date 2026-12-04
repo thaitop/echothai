@@ -11,5 +11,8 @@ Local patches:
      vtts_kernels_ref.c), so the S31 port puts them in PSRAM
 0007 text front-end scratch: chunk arrays moved into vtts_text_ws, English number words
      from vtts_table_alloc() (vtts_text.c, vtts_text.h, vtts_text_en.c)
+0008 somjeed vendor/vtts/patches/0002-thai-english-words-as-thai.patch (vtts_text.c, vtts_text.h):
+     English words in Thai text read as Thai syllables from a TH-EN table (vtts_text_opts.th_en);
+     a Thai word joins only a table word (item_join 2), one-letter words read their letter name
 0005 vtts_langs.h: every optional front-end off except Thai
 vtts_pie.c is new: ESP32-S31 PIE int8 dot kernels. vtts_par_run stays the single-core default.

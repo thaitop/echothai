@@ -70,6 +70,7 @@ VoiceError ReadAloudEngine::load() {
   }
   textOpts = vtts_text_opts{};
   textOpts.lang = lang;
+  loadEnglishTable();
   ring.reset(new (std::nothrow) PcmRing(reinterpret_cast<int16_t*>(ringBuf.get()), kRaRingSamples));
   resampler.reset(new (std::nothrow) Resampler(model->sample_rate, kOutRate));
   if (resampler) resampler->setGain(kVoiceGain);
@@ -93,6 +94,24 @@ VoiceError ReadAloudEngine::load() {
   return VoiceError::None;
 }
 
+// ~177 KB of PSRAM while the voice is loaded. A missing or damaged table only turns English off.
+void ReadAloudEngine::loadEnglishTable() {
+  HalFile f;
+  if (!Storage.openFileForRead("RA", kEnglishPath, f)) return;
+  const size_t size = f.size();
+  // A wrong file at this path must not take megabytes of PSRAM and load time.
+  if (size <= kMaxEnglishBytes) thEnBuf = HalMemory::allocatePsram(size, 16);
+  const bool ok = thEnBuf && f.read(thEnBuf.get(), size) == static_cast<int>(size) &&
+                  vtts_th_en_init(&thEn, thEnBuf.get(), size) == 0;
+  f.close();
+  if (!ok) {
+    thEnBuf.reset();
+    LOG_ERR("RA", "English table not loaded: %s, %u B", kEnglishPath, static_cast<unsigned>(size));
+    return;
+  }
+  textOpts.th_en = &thEn;
+}
+
 void ReadAloudEngine::unload() {
   if (worker) {
     quit.store(true);
@@ -112,6 +131,8 @@ void ReadAloudEngine::unload() {
   wsBuf.reset();
   modelBuf.reset();
   blob.reset();
+  textOpts.th_en = nullptr;
+  thEnBuf.reset();
 }
 
 bool ReadAloudEngine::enqueue(const uint16_t sentence, const std::string& text) {

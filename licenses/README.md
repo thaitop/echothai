@@ -51,6 +51,7 @@ The `scripts/` directory contains CrossPoint's changes to those dependencies.
 | Lucide and Feather icons | `freeink-sdk/libs/assets/Icons/lucide/LICENSE`. |
 | vtts (read aloud runtime) | Apache-2.0, `lib/Vtts/LICENSE` and `lib/Vtts/NOTICE`. |
 | Voice file `somjeed.vtts` | Not part of the firmware. Distributed separately under CC BY-NC-ND 4.0: `somjeed-voice.md`. |
+| English words table `th_en.bin` (also `test/vtts_thai_frontend/th_en.bin`) | Not part of the firmware. Distributed with the voice under CC BY 4.0, with the CMUdict BSD-2 notice: `th-en-table.md`. |
 
 The release file includes the notices from the installed dependency versions.
 Keep original notices when you update or copy third-party code.

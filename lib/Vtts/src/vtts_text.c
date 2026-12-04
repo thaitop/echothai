@@ -1298,13 +1298,49 @@ static void th_unit(void *user, const uint8_t *ids, int n) {
 
 #if VTTS_ENABLE_TH
 
+/* somjeed patch: a Latin word in Thai text without an English lexicon is read in Thai: its syllables
+ * from the TH-EN table when listed, else its letters by their Thai names (em ai thi) */
+
+/* every syllable joins the word before it: a Thai voice never saw the space token inside Thai text.
+ * join 2 marks a table syllable, so a Thai word after it joins it too (th_add_word) */
+static void th_en_add_syls(vtts_text_ws *ws, const uint8_t *b) {
+    int nsyl = *b++;
+    for (int k = 0; k < nsyl; k++) {
+        add_item(ws, b + 1, b[0], 0, 2);
+        b += 1 + b[0];
+    }
+}
+
+static void th_en_add_word(const vtts_th_en *t, vtts_text_ws *ws, const char *w) {
+    int lo = 0, hi = w[1] ? (int)t->n_words - 1 : -1; /* one letter (the A of USA): its name, not the word a */
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2, c = strcmp(w, t->text + t->words[2 * mid]);
+        if (!c) {
+            th_en_add_syls(ws, t->blob + t->words[2 * mid + 1]);
+            return;
+        }
+        if (c < 0) hi = mid - 1;
+        else lo = mid + 1;
+    }
+    for (const char *p = w; *p; p++) {
+        int c = *p | 0x20;
+        if (c >= 'a' && c <= 'z') th_en_add_syls(ws, t->blob + t->letters[c - 'a']);
+    }
+}
+
 /* _th_units: a Thai run is read syllable by syllable (en_a and en_b are its scratch: the run's
  * words were copied to ws->words); any other word is one English unit */
 static void th_add_word(vtts_text_ws *ws, const char *w, const vtts_text_opts *o) {
     uint32_t c0 = 0;
     if (utf8_decode(w, &c0, 1) == 1 && vtts_th_is_thai(c0)) {
-        zh_units_t u = {ws, 0};
+        /* somjeed patch: a Thai word after a word read from the TH-EN table joins it (no space token);
+         * Thai-only text keeps its ids */
+        zh_units_t u = {ws, !o->lex && o->th_en && ws->n_items && ws->item_join[ws->n_items - 1] == 2};
         vtts_th_read(w, ws->en_a, sizeof ws->en_a, ws->en_b, sizeof ws->en_b, th_unit, &u);
+        return;
+    }
+    if (!o->lex && o->th_en) { /* somjeed patch: no English lexicon, so read the word as Thai syllables */
+        th_en_add_word(o->th_en, ws, w);
         return;
     }
     uint8_t ids[256];
@@ -2294,8 +2330,9 @@ static void v2_sentence(ctx_t *c, int s, int e, const vtts_text_opts *o) {
         }
 #endif
 #if VTTS_ENABLE_TH
-        if (th) { /* "th" mode: Thai letters -> th, plain Latin -> en, neutral -> th */
-            tag[k] = vtts_th_has_thai(cp + a, b - a) ? TAG_TH : plain_latin(cp + a, b - a) ? TAG_EN : TAG_TH;
+        if (th) { /* "th" mode: Thai letters -> th, plain Latin -> en, neutral -> th; somjeed patch: plain
+                   * Latin stays th without an English lexicon (th_add_word reads it in Thai) */
+            tag[k] = vtts_th_has_thai(cp + a, b - a) ? TAG_TH : plain_latin(cp + a, b - a) && (o->lex || !o->th_en) ? TAG_EN : TAG_TH;
             continue;
         }
 #endif
@@ -2762,4 +2799,43 @@ const char *vtts_text_lang_name(vtts_lang lang) {
     case VTTS_LANG_MY: return "my";
     default: return "vi";
     }
+}
+
+/* somjeed patch: TH-EN table (vtts_text.h). An entry is a syllable count, then per syllable its
+ * length and its ids, all Thai ids of th-en (107..161). */
+static int th_en_entry_ok(const uint8_t *blob, uint32_t size, uint32_t off) {
+    if (off >= size || !blob[off]) return 0;
+    uint32_t nsyl = blob[off++];
+    for (uint32_t k = 0; k < nsyl; k++) {
+        if (off >= size) return 0;
+        uint32_t n = blob[off++];
+        if (!n || n > size - off) return 0;
+        for (uint32_t i = 0; i < n; i++)
+            if (blob[off + i] < 107 || blob[off + i] > 161) return 0;
+        off += n;
+    }
+    return 1;
+}
+
+int vtts_th_en_init(vtts_th_en *t, const uint8_t *blob, size_t size) {
+    if (!t || !blob || ((uintptr_t)blob & 3) || size < 30 * 4 || memcmp(blob, "THEN", 4)) return -1;
+    const uint32_t *h = (const uint32_t *)blob;
+    uint32_t n = h[1], text_size = h[2], blob_size = h[3];
+    if (!text_size || !blob_size || (uint64_t)4 * (30 + 2 * (uint64_t)n) + text_size + blob_size != size) return -1;
+    const uint32_t *letters = h + 4, *words = h + 30;
+    const char *text = (const char *)(words + 2 * (size_t)n);
+    const uint8_t *entries = (const uint8_t *)text + text_size;
+    if (text[text_size - 1]) return -1;
+    for (int c = 0; c < 26; c++)
+        if (!th_en_entry_ok(entries, blob_size, letters[c])) return -1;
+    for (uint32_t k = 0; k < n; k++) {
+        if (words[2 * k] >= text_size || !th_en_entry_ok(entries, blob_size, words[2 * k + 1])) return -1;
+        if (k && strcmp(text + words[2 * k - 2], text + words[2 * k]) >= 0) return -1;
+    }
+    t->n_words = n;
+    t->words = words;
+    t->letters = letters;
+    t->text = text;
+    t->blob = entries;
+    return 0;
 }

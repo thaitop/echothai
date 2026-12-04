@@ -29,6 +29,9 @@ extern "C" {
 class ReadAloudEngine {
  public:
   static constexpr const char* kVoicePath = "/voice/somjeed.vtts";
+  // Optional: reads English words in Thai text as Thai; without it they are skipped.
+  static constexpr const char* kEnglishPath = "/voice/th_en.bin";
+  static constexpr size_t kMaxEnglishBytes = 1024 * 1024;  // the table is ~177 KB
   // Sentences waiting for synthesis; the session keeps this many ahead.
   static constexpr size_t kMaxQueued = 4;
 
@@ -76,8 +79,10 @@ class ReadAloudEngine {
   static int onIds(const int32_t* ids, int n, void* self);
   static int onPcm(const float* pcm, long n, void* self);
   void writeSilence(uint32_t ms);
+  void loadEnglishTable();
 
-  HalMemory::PsramBuffer blob, arenaBuf, ringBuf, wsBuf, modelBuf;
+  HalMemory::PsramBuffer blob, arenaBuf, ringBuf, wsBuf, modelBuf, thEnBuf;
+  vtts_th_en thEn{};  // points into thEnBuf
   size_t arenaBytes = 0;
   vtts_model* model = nullptr;  // in modelBuf: the tensor table is ~9 KB
   vtts_text_opts textOpts{};

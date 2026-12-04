@@ -108,13 +108,16 @@ data to this repository.
 8. **Voice delivery (built 2026-12-04):** the owner chose a download on the flasher page
    (`#voice`), not an on-device download (no flash or Thai-string room for it). The zip
    `echothai-voice-somjeed.zip` holds `voice/somjeed.vtts` and `voice/LICENSE-somjeed.md`
-   (a copy of `licenses/somjeed-voice.md`); users unzip it to the SD root or upload it in
-   the device's file transfer page. It is an asset of release `voice-1`, which stays a
-   **pre-release** so it never becomes "latest" (OTA reads latest; the release workflow
-   skips tags that are not `et-*`). voice-1 must be the latent-padded voice the owner uses
-   (`somjeed112.vtts` = `final-pad.vtts`, 2517168 bytes, sha256 `59be32f9...`), renamed
+   (a copy of `licenses/somjeed-voice.md`), plus `voice/th_en.bin` (somjeed's
+   `corpus/data/th_en.bin`, English words read as Thai) and `voice/LICENSE-th_en.md` (a copy of
+   `licenses/th-en-table.md`); users unzip it to the SD root or upload it in the device's file
+   transfer page. The owner chose (2026-12-05) a new release `voice-2` for the zip with th_en.bin,
+   so the voice-1 file people already downloaded does not change; the flasher links to voice-2.
+   Voice releases stay **pre-releases** so they never become "latest" (OTA reads latest; the
+   release workflow skips tags that are not `et-*`). The voice must be the latent-padded one the
+   owner uses (`somjeed112.vtts` = `final-pad.vtts`, 2517168 bytes, sha256 `59be32f9...`), renamed
    `somjeed.vtts` in the zip. The unpadded `final.vtts` runs slower than real time on the
-   Plus (RTF ~1.3). Not uploaded yet: the owner uploads it when ready.
+   Plus (RTF ~1.3). voice-2 is not created yet: upload it before the flasher change is deployed.
    A new voice: zip it the same way, `gh release create voice-<N> --prerelease`, and change
    the link in `flasher/index.html`. The missing-voice popup now names the path
    (`STR_VOICE_MISSING`, ships with et-3).

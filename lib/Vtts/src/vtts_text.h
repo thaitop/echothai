@@ -180,7 +180,8 @@ typedef struct {
     uint16_t item_off[VTTS_TEXT_MAX_ITEMS];
     uint16_t item_len[VTTS_TEXT_MAX_ITEMS]; /* a Korean word may be one item of up to 318 tokens */
     uint8_t item_punct[VTTS_TEXT_MAX_ITEMS];
-    uint8_t item_join[VTTS_TEXT_MAX_ITEMS]; /* 1: a syllable joined to the previous one without SPACE (zh) */
+    uint8_t item_join[VTTS_TEXT_MAX_ITEMS]; /* 1: a syllable joined to the previous one without SPACE (zh);
+                                             2: the same, from the TH-EN table (somjeed patch) */
     uint8_t pool[VTTS_TEXT_POOL];
     int n_items, pool_used;
     /* local patch 0007: per-sentence chunk scratch (was static in v2_sentence, ~13 KB) */
@@ -209,14 +210,32 @@ typedef enum {
  * Mandarin reading tables (NULL: Han characters are not pronounced; only used by VTTS_LANG_ZH). ja: the
  * Japanese reading tables (NULL: Japanese characters are not pronounced and NFKC is skipped; only used
  * by VTTS_LANG_JA). ru: the Russian stress tables (NULL: words are stressed by the default rule only;
- * only used by VTTS_LANG_RU). */
+ * only used by VTTS_LANG_RU). th_en: somjeed patch, English words in Thai text read as Thai syllables
+ * (NULL: they are skipped; only used by VTTS_LANG_TH without lex). */
+typedef struct vtts_th_en vtts_th_en;
 typedef struct {
     vtts_lang lang;
     const vtts_lex *lex;
     const vtts_zlex *zh;
     const vtts_jlex *ja;
     const vtts_rlex *ru;
+    const vtts_th_en *th_en;
 } vtts_text_opts;
+
+/* somjeed patch: a TH-EN table, built by somjeed corpus/en_th.py. Little-endian u32 fields, then
+ * bytes: "THEN", n_words, text_size, blob_size, letters[26] (blob offsets of the letter names a-z),
+ * words[n_words][2] (text offset, blob offset), text (NUL-terminated words in strcmp order), blob
+ * (per entry: syllable count, then per syllable its length and its th-en ids). */
+struct vtts_th_en {
+    uint32_t n_words;
+    const uint32_t *words, *letters;
+    const char *text;
+    const uint8_t *blob;
+};
+
+/* Checks every offset, every id and the word order; *t keeps pointers into blob, which must be
+ * 4-byte aligned and outlive it. Returns 0, or -1 for a bad table. */
+int vtts_th_en_init(vtts_th_en *t, const uint8_t *blob, size_t size);
 
 /* Called once per chunk (<= 40 syllables) with ids including BOS ... EOS.
  * Return non-zero to stop. */

@@ -175,7 +175,10 @@ section describes the shipped behavior.
   the page with that sentence highlighted is painted, or 3 s pass. A full page repaint is
   done per sentence; synthesis is held during it only while 1.5 s of audio is queued. The
   gap between sentences is about 1 s.
-- **English words** in Thai text are skipped, not read.
+- **English words** in Thai text are read as Thai when `/voice/th_en.bin` is on the SD card
+  (somjeed's TH-EN table, about 6,700 words, 177 KB in PSRAM while the voice is loaded): listed
+  words by their Thai spelling, others letter by letter. Without the file, or if it is damaged or
+  too large (over 1 MB), they are skipped.
 - **Paused:** synthesis stops and the CPU may slow down. A page turn or a jump while paused
   shows the first sentence of the new page and stays paused.
 - **Close** (bar or HOME) unloads the voice, which gives its internal RAM back to the
