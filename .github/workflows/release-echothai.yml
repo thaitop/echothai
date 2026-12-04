@@ -1,0 +1,149 @@
+name: EchoThai Release
+
+# Build the firmware for an et-<N> release, attach it with its LICENSE, promote
+# the pre-release to the latest release (what OTA reads), and redeploy the web
+# flasher. Release steps: set [crosspoint] echo_release = N in platformio.ini,
+# commit and push, then create release et-<N> on that commit as a pre-release
+# (gh release create et-<N> --prerelease --target main). A failed run leaves it
+# a pre-release, which OTA and the flasher ignore.
+
+on:
+  release:
+    # prereleased is the normal path; released also builds a release that was
+    # created as a full release by mistake.
+    types: [prereleased, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing et-* release to (re)build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-echothai-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+  ENV_NAME: metalio_eink4_plus
+  PIO_CORE: 6.2.0
+
+jobs:
+  build:
+    if: startsWith(inputs.tag || github.event.release.tag_name, 'et-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+
+      - name: Check the release number
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^et-[0-9]+$ ]]; then
+            echo "::error::Release tag $TAG is not et-<N>"
+            exit 1
+          fi
+          if ! grep -qx "echo_release = ${TAG#et-}" platformio.ini; then
+            echo "::error::platformio.ini echo_release is not ${TAG#et-} at $TAG"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: false
+
+      - name: Install PlatformIO Core
+        run: |
+          uv pip install --system -U "https://github.com/pioarduino/platformio-core/archive/refs/tags/v${PIO_CORE}.zip"
+          # Explicit platform deps (penv bootstrap is unreliable on runners).
+          uv pip install --system -U "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" \
+            "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" \
+            "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
+            "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
+
+      - name: Pin pioarduino core inside the platform penv
+        run: |
+          set -euo pipefail
+          # Keep the nested penv core on the outer core's version.
+          # See https://github.com/pioarduino/platform-espressif32/issues/529
+          pio pkg install -e "$ENV_NAME"
+          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==${PIO_CORE}"
+
+      - name: Build firmware
+        run: pio run -e "$ENV_NAME" -j1
+
+      - name: Prepare assets
+        run: |
+          set -euo pipefail
+          build=".pio/build/$ENV_NAME"
+          version="$(sed -n 's/^version = //p' platformio.ini)-et${TAG#et-}"
+          # A firmware that reports another version would loop on OTA. Match the C
+          # string with its NUL ("-et1" is not "-et10").
+          python3 -c 'import sys; sys.exit(sys.argv[1].encode() + b"\0" not in open(sys.argv[2], "rb").read())' \
+            "$version" "$build/firmware.bin"
+          mkdir out
+          # OTA looks for echothai-<tag>-<board>.bin (src/network/OtaUpdater.cpp).
+          cp "$build/firmware.bin" "out/echothai-$TAG-$ENV_NAME.bin"
+          cp "$build/firmware.factory.bin" "out/echothai-$TAG-factory.bin"
+          python3 scripts/build_release_license.py --env "$ENV_NAME" --output out/LICENSE.txt
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      deploy: ${{ steps.deploy.outputs.deploy }}
+    steps:
+      - name: Promote to latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease)" = true ]; then
+            # Only the newest et-* release becomes latest; a rebuilt older one does not.
+            newest="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts \
+              --json tagName -q '[.[] | select(.tagName | startswith("et-"))][0].tagName')"
+            if [ "$newest" = "$TAG" ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+            else
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest=false
+            fi
+          fi
+
+      - name: Decide deploy
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The site serves the latest stable et-* release only.
+          latest="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --json tagName -q '[.[] | select(.tagName | startswith("et-"))][0].tagName')"
+          echo "deploy=$([ "$latest" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  pages:
+    needs: publish
+    if: needs.publish.outputs.deploy == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-flasher.yml

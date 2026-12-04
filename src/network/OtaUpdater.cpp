@@ -20,9 +20,9 @@
 #include "FirmwareFlasher.h"
 
 namespace {
-// EchoThai's release host ([crosspoint] ota_host, filled by scripts/publish_release.py):
-// GitHub-style release JSON whose tag is et-<N> (EchoRelease.h).
-constexpr char latestReleaseUrl[] = ECHOTHAI_OTA_HOST "/latest.json";
+// The latest full release of this repository; its tag is et-<N> (EchoRelease.h).
+// .github/workflows/release-echothai.yml attaches the firmware and promotes it.
+constexpr char latestReleaseUrl[] = "https://api.github.com/repos/thaitop/echothai/releases/latest";
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {

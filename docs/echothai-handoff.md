@@ -1,7 +1,15 @@
 # EchoThai split: handoff (2026-12-04)
 
-EchoThai is the planned closed-source firmware for Metalio devices only. It carries
-read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code.
+EchoThai is the firmware for Metalio devices only. It carries read aloud (Thai TTS).
+CrossPoint Thai never gets EchoThai code.
+
+License decision (2026-12-04): the firmware includes wolfSSL (GPL-2.0-or-later; see
+`licenses/README.md`), so a closed binary is not allowed. The owner chose: firmware
+source is public under GPLv3 (repo `thaitop/echothai` to be made public); the voice
+file `somjeed.vtts` is not part of the firmware and is distributed separately under
+CC BY-NC-ND 4.0 with a Thai summary (`licenses/somjeed-voice.md`). The training code
+(`~/Documents/GitHub/somjeed`) stays private. Never commit a `.vtts` file or training
+data to this repository.
 
 ## Where the work is
 
@@ -49,61 +57,58 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    KOReader sync server type), CrossPoint Sync and Calibre plugin names, the Calibre
    discovery reply `crosspoint (on ...)`, `FirmwareIdentity` family, WebDAV owner,
    `/.crosspoint` SD paths, the plugin User-Agent `CrossPoint`, and the SDK OPDS
-   User-Agent (`OpdsImplicitAuth.cpp`). Still CrossPoint: web footer (item 6), user docs
+   User-Agent (`OpdsImplicitAuth.cpp`). Still CrossPoint: user docs
    (`docs/webserver.md`, `docs/troubleshooting.md`, `USER_GUIDE.md`).
-4. **Updates (OTA) (done 2026-12-04):** Worker deployed; et-1 to et-2 OTA passed on the
-   Plus. The firmware reads
-   `<ota_host>/latest.json` (`[crosspoint] ota_host` in `platformio.ini`), served from R2
-   bucket `echothai-releases` by the Worker in `release-host/`. A device only takes a
-   higher `et-<N>`; to roll back, publish older code under a higher number. A device
-   still on a `-th` build accepts CrossPoint Thai OTA: flash it over USB.
-
-   First setup (once):
-   1. In the Cloudflare dashboard, turn on R2 (it needs a payment method, even on the
-      free plan).
-   2. `cd release-host && npx wrangler login` (if not logged in).
-   3. `npx wrangler r2 bucket create echothai-releases`
-   4. `npx wrangler deploy`. The URL it prints must equal `ota_host`; if not, change
-      `ota_host` and rebuild.
-   5. `curl -sI <ota_host>/latest.json` answers 404 until the first release.
+4. **Updates (OTA) and releases (moved to GitHub 2026-12-04):** like CrossPoint Thai.
+   The firmware reads `https://api.github.com/repos/thaitop/echothai/releases/latest`
+   (`src/network/OtaUpdater.cpp`) and takes asset `echothai-et-<N>-metalio_eink4_plus.bin`.
+   This needs the repository to be public. A device only takes a higher `et-<N>`; to roll
+   back, publish older code under a higher number. Devices on et-2 or earlier read the
+   old Cloudflare R2 host: flash them over USB (only the owner's Plus had it).
+   The R2 bucket `echothai-releases`, the Worker `echothai-ota` and the Cloudflare Pages
+   project `echothai` (echothai.pages.dev) are no longer used; delete all three
+   (`npx wrangler delete echothai-ota`, `npx wrangler pages project delete echothai`,
+   then the bucket in the dashboard). The Pages project still offers et-2 without the
+   GPL notices until it is deleted.
+   Order: make the repository public before the first GitHub release; until then the
+   API answers 404 and devices report a failed update check.
+   A broken OTA download resumes against GitHub's CDN URL, which expires after a few
+   minutes; a late resume fails with "update failed" and the user starts again.
 
    Publish a release:
-   1. Raise `[crosspoint] echo_release` in `platformio.ini` (the script refuses a
-      number that is already published).
-   2. `pio run -e metalio_eink4_plus`
-   3. `python3 scripts/publish_release.py --dry-run`, then without `--dry-run`.
-   4. `curl -s <ota_host>/latest.json` shows the new tag.
-   5. On a device with a lower `et-<N>`: Settings > Check for updates.
-5. **Flasher (done 2026-12-04):** deployed; owner flashed et-2 to the Plus from it. A public
-   page on Cloudflare Pages (project `echothai`, https://echothai.pages.dev) for
-   the Plus only, cut down from the CrossPoint Thai flasher (no model picker, no install
-   counter, no "what's new"). The page is `flasher/` (not `web-flasher/`, so merges from
-   CrossPoint Thai do not touch it). It reads `flasher.json` and the firmware from the
-   release host (`RELEASE_HOST` in `flasher/flasher.js` must equal `ota_host`); the
-   Worker sends `access-control-allow-origin: *`, and `?sd` makes the firmware a
-   `firmware.bin` download for SD-card updates. `publish_release.py` also uploads, per
-   release, `et-<N>/echothai-et-<N>-boot.bin` (bootloader and partition table, up to
-   nvs) and `-app.bin` (from 0xE000), split from `firmware.factory.bin`, so an install
-   keeps nvs (device secret); then `flasher.json` (ESP Web Tools manifest) before
-   `latest.json`.
-   First deploy (done):
-   1. `cd release-host && npx wrangler deploy` (CORS and `?sd`).
-   2. `python3 scripts/publish_release.py --force` to add the flasher files to the
-      published et-2 (the local build matched it byte for byte on 2026-12-04; check
-      again with `cmp` before using `--force`).
-   3. From the repository root: `npx wrangler pages project create echothai
-      --production-branch main`, then `npx wrangler pages deploy flasher
-      --project-name echothai --branch main`. If `echothai` is taken, Pages gives
-      another subdomain; nothing in the code depends on it.
-   Page changes need only step 3's deploy. Do not share the link before items 6 and 7.
-6. **Credits screen and licenses:** ship in the firmware the MIT notices (CrossPoint,
-   FreeInk SDK), Apache-2.0 vtts (`lib/Vtts/LICENSE`, `NOTICE`) and the Som-TTS CC BY 4.0
-   credit (in `lib/Vtts/NOTICE`). `scripts/build_release_license.py` already adds the vtts
-   files to the release LICENSE.
-7. **EPDiy (LGPL-3.0, static link):** its modified sources are public in
-   `thaitop/freeink-sdk`. A closed binary still has to let users relink with a changed
-   EPDiy (for example by shipping object files). Make that plan before the first release.
-8. **Voice delivery:** how users get `somjeed.vtts` on the SD card (download page, flasher).
+   1. Set `[crosspoint] echo_release = N` in `platformio.ini`, commit, push to `main`.
+   2. `gh release create et-<N> --prerelease --target main --title et-<N> --notes "..."`
+   3. `.github/workflows/release-echothai.yml` builds the Plus firmware, checks its
+      version, attaches the OTA image, the factory image and `LICENSE.txt`
+      (`scripts/build_release_license.py`), promotes the release to latest, and runs
+      `pages-flasher.yml`. A failed run leaves a pre-release, which OTA ignores.
+   4. On a device with a lower `et-<N>`: Settings > Check for updates.
+5. **Flasher (moved to GitHub Pages 2026-12-04):** https://thaitop.github.io/echothai/,
+   for the Plus only, cut down from the CrossPoint Thai flasher (no model picker, no
+   install counter, no "what's new"). The page is `flasher/` (not `web-flasher/`, so
+   merges from CrossPoint Thai do not touch it). `.github/workflows/pages-flasher.yml`
+   copies it with the latest et-* release's files, and `flasher/assemble.py` splits the
+   factory image into `boot.bin` (up to nvs) and `app.bin` (from 0xE000), so an install
+   keeps nvs (device secret), and writes `flasher.json`. The OTA image is served as
+   `firmware.bin` (SD-card update) and `LICENSE.txt` is linked. After a change to
+   `flasher/` only, run the workflow by hand (Actions > Deploy Web Flasher).
+   Turn on Pages once: Settings > Pages > Source: GitHub Actions (public repo needed).
+   The About screen (`ECHOTHAI_NOTICES_URL`) and the web footer name this URL.
+   The owner flashed et-2 from the Cloudflare version and it worked.
+6. **Credits screen and licenses (built 2026-12-04):** About ends with rows for the
+   license (GPLv3, no warranty), the source, the notices page, CrossPoint (MIT), FreeInk
+   SDK (MIT), vtts (Apache-2.0), the voice (CC BY-NC-ND 4.0) and its data (PyThaiNLP
+   Som-TTS; CC BY 4.0 in the notices). The web footer and the flasher page carry the
+   GPLv3 notice and source link. Each release attaches `LICENSE.txt`.
+   `licenses/somjeed-voice.md` is the voice license with a Thai summary.
+   Before making the repo public: scan the git history for secrets with a real tool
+   (gitleaks or trufflehog), and rewrite `README.md` (it still describes CrossPoint Thai
+   and its MIT license). Do not share the flasher link before the repo is public and
+   the first GitHub release (et-3) is out.
+7. **EPDiy and other LGPL parts:** no longer needed: with the firmware source public
+   under GPLv3, users can rebuild and relink.
+8. **Voice delivery:** how users get `somjeed.vtts` on the SD card (download page, flasher),
+   always with `licenses/somjeed-voice.md` next to it.
    The missing-voice popup does not say the path.
 
 ## Limits to know

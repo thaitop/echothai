@@ -36,5 +36,5 @@ lib/EpdFont/scripts/output/
 sdkconfig.sticky
 sdkconfig.x4pro
 flake.*
-# wrangler state from "wrangler pages deploy flasher"
-/.wrangler/
+# Voice model files are licensed separately and never belong in this repository
+*.vtts

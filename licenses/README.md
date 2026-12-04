@@ -1,5 +1,6 @@
 # Firmware licenses
 
+EchoThai is free software under the GPLv3 and comes with no warranty.
 CrossPoint's original code uses the MIT license in the root `LICENSE` file.
 Third-party code and assets keep their own licenses.
 The combined firmware executable uses GPLv3 because it includes wolfSSL.
@@ -20,11 +21,11 @@ Keep these sources and this license file available with the firmware downloads.
 
 To build the same source revision:
 
-1. Clone the repository with `git clone --recursive https://github.com/crosspoint-reader/crosspoint-reader.git`.
-2. Select the release tag with `git checkout <release-tag>`.
+1. Clone the repository with `git clone --recursive https://github.com/thaitop/echothai.git`.
+2. Select the source revision named in the release `LICENSE` with `git checkout <revision>`.
 3. Download the matching SDK with `git submodule update --init --recursive`.
 4. Follow `docs/contributing/getting-started.md` for the build tools.
-5. Build the required device with `pio run -e <environment>`.
+5. Build with `pio run -e metalio_eink4_plus`.
 
 `platformio.ini` selects the platform, dependency versions, build flags, and patch scripts.
 The source packages listed in the release file include third-party code that the GitHub source archive omits.
@@ -48,6 +49,8 @@ The `scripts/` directory contains CrossPoint's changes to those dependencies.
 | Built-in fonts and SD card fonts | `fonts.txt`. |
 | Hyphenation data | `hyphenation.txt`. |
 | Lucide and Feather icons | `freeink-sdk/libs/assets/Icons/lucide/LICENSE`. |
+| vtts (read aloud runtime) | Apache-2.0, `lib/Vtts/LICENSE` and `lib/Vtts/NOTICE`. |
+| Voice file `somjeed.vtts` | Not part of the firmware. Distributed separately under CC BY-NC-ND 4.0: `somjeed-voice.md`. |
 
 The release file includes the notices from the installed dependency versions.
 Keep original notices when you update or copy third-party code.
@@ -75,6 +78,6 @@ Run `python3 scripts/build_release_license.py --env <environment> --output <path
 The script reads the installed dependency notices and writes one release `LICENSE` file.
 It does not download packages or create another source archive.
 
-For the final release, the workflow attaches the license file beside the firmware files.
-Manual release candidate builds upload one firmware ZIP per device.
-The web footer links to the license information in this repository.
+The release workflow (`.github/workflows/release-echothai.yml`) runs it and attaches `LICENSE.txt` to each release.
+The flasher page (thaitop.github.io/echothai) links to the latest release's file.
+The About screen and the web footer name the source repository and the flasher page.

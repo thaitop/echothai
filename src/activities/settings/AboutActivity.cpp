@@ -13,6 +13,7 @@
 #include <cstdio>
 
 #include "MappedInputManager.h"
+#include "ProductName.h"
 #include "activities/RenderLock.h"
 #include "components/UITheme.h"
 
@@ -40,6 +41,15 @@ enum MenuItem {
 #if FREEINK_DEVICE_EEGO_A4
   ITEM_UID,
 #endif
+  // License and credits: fixed text from creditValues below.
+  ITEM_LICENSE,
+  ITEM_SOURCE,
+  ITEM_NOTICES,
+  ITEM_BASED_ON,
+  ITEM_SDK,
+  ITEM_SPEECH,
+  ITEM_VOICE,
+  ITEM_VOICE_DATA,
   ITEM_ENUM_COUNT,
 };
 static_assert(ITEM_ENUM_COUNT == AboutActivity::ITEM_COUNT, "About rows and ITEM_COUNT differ");
@@ -68,7 +78,25 @@ const char* const menuNames[AboutActivity::ITEM_COUNT] = {
 #if FREEINK_DEVICE_EEGO_A4
     "UID",
 #endif
+    "License",
+    "Source",
+    "Notices",
+    "Based on",
+    "SDK",
+    "Speech engine",
+    "Voice",
+    "Voice data",
 };
+
+// GPLv3 asks the UI to show the license, the lack of warranty and where to read
+// the full terms. The voice file is not part of the firmware and has its own license.
+constexpr int FIRST_CREDIT = ITEM_LICENSE;
+const char* const creditValues[] = {
+    "GPLv3, no warranty", ECHOTHAI_SOURCE_URL, ECHOTHAI_NOTICES_URL,       "CrossPoint (MIT)",
+    "FreeInk SDK (MIT)",  "vtts (Apache-2.0)", "somjeed, CC BY-NC-ND 4.0", "PyThaiNLP Som-TTS",
+};
+static_assert(sizeof(creditValues) / sizeof(creditValues[0]) == ITEM_ENUM_COUNT - FIRST_CREDIT,
+              "Credit rows and creditValues differ");
 
 // "14.5 GB" / "35 MB": GiB with one decimal, MiB below 1 GiB.
 std::string formatBytes(const uint64_t bytes) {
@@ -211,7 +239,8 @@ void AboutActivity::buildScreen(UiScreen& screen) {
   screen.spacer(static_cast<int16_t>(metrics.verticalSpacing));
 
   for (int i = 0; i < ITEM_COUNT; i++) {
-    rowItems_[i].value = rowValues_[i].c_str();
+    // Credit rows point at their literals, so they need no string copies.
+    rowItems_[i].value = i < FIRST_CREDIT ? rowValues_[i].c_str() : creditValues[i - FIRST_CREDIT];
   }
 
   fui::ListProps props;

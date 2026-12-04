@@ -1,15 +1,13 @@
 // Thai install dialog around ESP Web Tools' flash(). flash() owns chip
 // detection, writing and reset; this file owns the UI. The manifest
-// (flasher.json) and the firmware parts come from the release host
-// (scripts/publish_release.py uploads them with each release); part paths in
-// the manifest are relative to it. Keep this equal to [crosspoint] ota_host.
-const RELEASE_HOST = "https://echothai-ota.thaitoptecs.workers.dev";
+// (flasher.json) and the firmware files are written next to this page by
+// assemble.py from the latest release (.github/workflows/pages-flasher.yml).
 const FLASH_MODULE = "https://esm.sh/esp-web-tools@10.5.2/dist/flash.js?deps=esptool-js@0.7.1";
 
 const dialog = document.getElementById("flash-dialog");
 const view = dialog.querySelector("[data-view]");
 const card = document.querySelector("[data-flash]");
-const device = { manifest: `${RELEASE_HOST}/flasher.json`, name: card.dataset.name };
+const device = { manifest: "flasher.json", name: card.dataset.name };
 let busy = false;
 
 const ERRORS = {
@@ -202,9 +200,9 @@ function formatThaiDate(isoDate) {
   });
 }
 
-// Release number, size and date in the hero and on the card, and the SD-card
-// download. Without a manifest (no release yet, or a local preview) the
-// install button stays and fails with a download error.
+// Release number, size and date in the hero and on the card, the SD-card
+// download and the release's license file. Without a manifest (no release yet,
+// or a local preview) the install button stays and fails with a download error.
 fetch(device.manifest)
   .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
   .then((m) => {
@@ -215,8 +213,13 @@ fetch(device.manifest)
     box.append(el("p", "release-title", `EchoThai ${m.version}`));
     if (meta) box.append(el("p", "release-meta", meta));
     box.hidden = false;
+    if (m.license) {
+      const link = document.querySelector("[data-license-link]");
+      link.href = m.license;
+      link.hidden = false;
+    }
     if (m.firmware) {
-      card.querySelector("[data-sd-download]").href = `${new URL(m.firmware, device.manifest)}?sd`;
+      card.querySelector("[data-sd-download]").href = m.firmware;
       card.querySelector("[data-sd]").hidden = false;
     }
   })
