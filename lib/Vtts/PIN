@@ -14,5 +14,7 @@ Local patches:
 0008 somjeed vendor/vtts/patches/0002-thai-english-words-as-thai.patch (vtts_text.c, vtts_text.h):
      English words in Thai text read as Thai syllables from a TH-EN table (vtts_text_opts.th_en);
      a Thai word joins only a table word (item_join 2), one-letter words read their letter name
+0009 somjeed vendor/vtts/patches/0003-thai-overrides.patch (vtts_text_th_tables.h): 227 more
+     respelled Thai words from somjeed corpus/th_overrides.tsv (VTTS_TH_N_OVERRIDES 117 -> 344)
 0005 vtts_langs.h: every optional front-end off except Thai
 vtts_pie.c is new: ESP32-S31 PIE int8 dot kernels. vtts_par_run stays the single-core default.
