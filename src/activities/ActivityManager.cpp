@@ -442,6 +442,10 @@ void ActivityManager::popActivity() {
 
 bool ActivityManager::preventAutoSleep() const { return currentActivity && currentActivity->preventAutoSleep(); }
 
+bool ActivityManager::claimsPowerClick() const { return currentActivity && currentActivity->claimsPowerClick(); }
+
+bool ActivityManager::requestsSleep() const { return currentActivity && currentActivity->requestsSleep(); }
+
 bool ActivityManager::requiresExclusiveStorageLoop() const {
   return currentActivity && currentActivity->requiresExclusiveStorageLoop();
 }

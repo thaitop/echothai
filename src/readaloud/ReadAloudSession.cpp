@@ -16,7 +16,22 @@ namespace {
 constexpr size_t kAhead = 2;
 constexpr size_t kMaxHistory = 32;
 constexpr int kBarHeight = 72;
+// Longest a repaint holds synthesis: a page with gray text takes ~0.7-1 s (measured), and
+// the hold ends early when the page is drawn. Bounded so a lost repaint cannot stop the voice.
+constexpr uint32_t kPaintHoldMs = 2500;
+// A sentence waits this long for its page at most, so a lost repaint cannot stop the voice.
+constexpr unsigned long kPaintTimeoutMs = 3000;
 }  // namespace
+
+void ReadAloudSession::holdForPaint() {
+  if (playing()) engine.holdSynthesis(kPaintHoldMs);
+}
+
+void ReadAloudSession::onPainted() {
+  engine.holdSynthesis(0);
+  const int32_t id = openOnPaint.exchange(-1);
+  if (id >= 0) engine.openSentence(static_cast<uint16_t>(id));
+}
 
 VoiceError ReadAloudSession::start(Section& section, const int page) {
   if (!engine.loaded()) {
@@ -34,6 +49,8 @@ VoiceError ReadAloudSession::start(Section& section, const int page) {
 void ReadAloudSession::stop() {
   if (!isActive) return;
   isActive = false;
+  engine.holdSynthesis(0);
+  openOnPaint = -1;
   engine.restart();
   engine.pause();
   pending.clear();
@@ -44,6 +61,7 @@ void ReadAloudSession::stop() {
 
 void ReadAloudSession::seek(const Cursor at) {
   engine.restart();
+  openOnPaint = -1;
   pending.clear();
   spoken.clear();
   cursor = at;
@@ -107,19 +125,24 @@ ReadAloudSession::Event ReadAloudSession::tick(Section& section, const int shown
     spoken.push_back(std::move(next));
   }
 
-  const int32_t audible = engine.audibleSentence();
-  if (audible >= 0 && audible != shownId) {
-    // After a seek the ring may still report a dropped sentence; only queued ones count.
-    const auto it = std::find_if(spoken.begin(), spoken.end(), [&](const Spoken& s) { return s.id == audible; });
-    if (it != spoken.end()) {
+  // Playback stops before each sentence: show it, and onPainted() lets it play.
+  const int32_t waiting = engine.waitingSentence();
+  if (waiting >= 0 && waiting != shownId) {
+    const auto it = std::find_if(spoken.begin(), spoken.end(), [&](const Spoken& s) { return s.id == waiting; });
+    if (it == spoken.end()) {
+      engine.openSentence(static_cast<uint16_t>(waiting));  // not ours to show (dropped by a seek)
+    } else {
       spoken.erase(spoken.begin(), it);
-      shownId = audible;
+      shownId = waiting;
       history.push_back(spoken.front().at);
       if (history.size() > kMaxHistory) history.erase(history.begin());
+      openOnPaint = waiting;
+      paintAskedAt = millis();
       page = spoken.front().words.front().page;
       return page != shownPage ? Event::ShowPage : Event::Redraw;
     }
   }
+  if (openOnPaint.load() >= 0 && millis() - paintAskedAt > kPaintTimeoutMs) onPainted();
   if (chapterDone && pending.empty() && engine.idle()) return Event::NextChapter;
   return Event::None;
 }

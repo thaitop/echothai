@@ -36,6 +36,12 @@ class ReadAloudSession {
   bool playing() const { return active() && !engine.paused(); }
   void togglePause();
   void pause() { engine.pause(); }
+  // Before asking for a repaint: synthesis leaves core 1 to the render task, which it would
+  // otherwise delay by seconds.
+  void holdForPaint();
+  // Once the page is on the panel (render task), or at once with the screen off: the
+  // highlighted sentence starts playing.
+  void onPainted();
   void nextSentence();
   void previousSentence();
   void changeVolume(int delta);
@@ -82,5 +88,7 @@ class ReadAloudSession {
   uint16_t nextId = 0;
   int32_t shownId = -1;
   std::atomic<bool> barAtTop{false};
+  std::atomic<int32_t> openOnPaint{-1};  // the shown sentence, waiting for its page
+  unsigned long paintAskedAt = 0;
 };
 #endif

@@ -36,8 +36,8 @@ class ReadAloudEngine {
   void unload();
   bool loaded() const { return worker != nullptr; }
 
-  // Queues a sentence; false when kMaxQueued are already waiting. `sentence` comes back
-  // from audibleSentence() once its first sample plays.
+  // Queues a sentence; false when kMaxQueued are already waiting. Playback stops before
+  // each sentence: waitingSentence() names it until openSentence() lets it play.
   bool enqueue(uint16_t sentence, const std::string& text);
   size_t queued() const;
   // Drops queued text and audio (skip, previous, jump). The model stays loaded.
@@ -45,10 +45,16 @@ class ReadAloudEngine {
   void pause() { wantPaused.store(true); }
   void resume() { wantPaused.store(false); }
   bool paused() const { return wantPaused.load(); }
-  int32_t audibleSentence() const { return ring ? ring->audibleSentence() : -1; }
+  int32_t waitingSentence() const { return ring ? ring->waitingSentence() : -1; }
+  void openSentence(uint16_t sentence) {
+    if (ring) ring->open(sentence);
+  }
   // Nothing queued, nothing being synthesized and nothing left to play.
   bool idle() const;
   void setVolume(uint8_t percent) { volume.store(percent); }
+  // Stops synthesis (not playback) for up to `ms`, or until called with 0: a page repaint
+  // needs core 1, and the ring carries the voice meanwhile.
+  void holdSynthesis(uint32_t ms);
 
  private:
   struct Item {
@@ -61,6 +67,7 @@ class ReadAloudEngine {
   void applyControls();
   void speak(const Item& item);
   bool waitForRoom(size_t samples);
+  bool held() const;
   bool cancelled() const { return quit.load() || generation.load() != seenGeneration; }
   static int onIds(const int32_t* ids, int n, void* self);
   static int onPcm(const float* pcm, long n, void* self);
@@ -76,10 +83,13 @@ class ReadAloudEngine {
   int16_t pcmOut[128];  // resampled block, kept off the worker stack
 
   void* worker = nullptr;  // TaskHandle_t
+  void* loopTask = nullptr;  // the task that loaded the voice, raised above the worker
+  unsigned loopPriority = 1;
   std::atomic<bool> quit{false}, workerDone{false}, wantPaused{false}, busy{false};
   std::atomic<uint32_t> generation{0};
   uint32_t seenGeneration = 0;
   std::atomic<uint8_t> volume{85};
+  std::atomic<uint32_t> holdUntil{0};  // millis(); 0 = not held
   uint8_t appliedVolume = 255;
   bool playing = false;
   size_t wavPos = 0;  // audio task only: bytes of the endless WAV served so far

@@ -32,6 +32,13 @@ class PcmRing {
   }
   // The last sentence whose first sample was played, or -1.
   int32_t audibleSentence() const { return audible.load(std::memory_order_acquire); }
+
+  // Gated: playback stops (silence) at each sentence start until open() lets that sentence
+  // play, so the reader can show it before it is heard.
+  void setGated(bool on) { gated.store(on, std::memory_order_release); }
+  void open(uint16_t sentence) { opened.store(sentence, std::memory_order_release); }
+  // The sentence playback is stopped at, or -1.
+  int32_t waitingSentence() const { return waiting.load(std::memory_order_acquire); }
   // Writer side: drops what is queued and its markers; the reader skips it on its next read.
   void clear();
 
@@ -52,6 +59,8 @@ class PcmRing {
   std::atomic<size_t> marksRead{0};          // written by the reader only
   std::atomic<size_t> droppedMarks{0};        // markers before this were dropped by clear()
   std::atomic<int32_t> audible{-1};
+  std::atomic<bool> gated{false};
+  std::atomic<int32_t> opened{-1}, waiting{-1};
 };
 
 // 4 s at 16 kHz: 128 KB of PSRAM, room for the next sentence while one plays.

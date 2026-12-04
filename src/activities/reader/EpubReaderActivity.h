@@ -134,6 +134,15 @@ class EpubReaderActivity final : public ReaderActivity {
   void readAloudAction(RaBarAction action);
   bool preventAutoSleep() override { return readAloud && readAloud->playing(); }
   bool handleHomeGesture() override;
+  // Screen-off listening: the cover is shown, the panel and light are off, the voice goes on.
+  // Read by the render task, which then saves progress without drawing.
+  std::atomic<bool> readAloudListening{false};
+  bool readAloudLightWasOn = false;
+  bool readAloudSleep = false;
+  void enterListening();
+  void exitListening();
+  bool claimsPowerClick() override { return readAloudListening || (readAloud && readAloud->playing()); }
+  bool requestsSleep() override { return readAloudSleep; }
 #endif
 
   // Footnote support

@@ -131,6 +131,62 @@ TEST(PcmRing, ClearEndsHold) {
   EXPECT_EQ(out[0], 4);
 }
 
+TEST(PcmRing, GatedSentenceWaitsUntilOpened) {
+  std::vector<int16_t> buf(16);
+  PcmRing r(buf.data(), buf.size());
+  r.setGated(true);
+  const int16_t s[4] = {7, 7, 7, 7};
+  int16_t out[4];
+  r.markSentence(3);
+  r.write(s, 4);
+  r.readForPlayback(out, 4);
+  EXPECT_EQ(out[0], 0);
+  EXPECT_EQ(r.waitingSentence(), 3);
+  EXPECT_EQ(r.audibleSentence(), -1);
+  r.open(3);
+  r.readForPlayback(out, 4);
+  EXPECT_EQ(out[0], 7);
+  EXPECT_EQ(out[3], 7);
+  EXPECT_EQ(r.audibleSentence(), 3);
+  EXPECT_EQ(r.waitingSentence(), -1);
+}
+
+TEST(PcmRing, GateStopsAtTheNextSentence) {
+  std::vector<int16_t> buf(16);
+  PcmRing r(buf.data(), buf.size());
+  r.setGated(true);
+  const int16_t a[4] = {1, 1, 1, 1}, b[4] = {2, 2, 2, 2};
+  int16_t out[6];
+  r.open(3);
+  r.markSentence(3);
+  r.write(a, 4);
+  r.markSentence(4);
+  r.write(b, 4);
+  r.readForPlayback(out, 6);
+  EXPECT_EQ(out[3], 1);
+  EXPECT_EQ(out[4], 0);
+  EXPECT_EQ(r.audibleSentence(), 3);
+  EXPECT_EQ(r.waitingSentence(), 4);
+  r.open(4);
+  r.readForPlayback(out, 4);
+  EXPECT_EQ(out[0], 2);
+  EXPECT_EQ(r.audibleSentence(), 4);
+}
+
+TEST(PcmRing, ClearDropsTheWaitingSentence) {
+  std::vector<int16_t> buf(8);
+  PcmRing r(buf.data(), buf.size());
+  r.setGated(true);
+  const int16_t s[2] = {5, 5};
+  int16_t out[2];
+  r.markSentence(1);
+  r.write(s, 2);
+  r.readForPlayback(out, 2);
+  EXPECT_EQ(r.waitingSentence(), 1);
+  r.clear();
+  EXPECT_EQ(r.waitingSentence(), -1);
+}
+
 TEST(Resampler, Resample22050To16000Length) {
   Resampler rs(22050, 16000);
   std::vector<float> in(22050, 0.5f);

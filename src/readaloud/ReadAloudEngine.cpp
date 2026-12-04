@@ -21,12 +21,17 @@ constexpr int kFirstFrames = 12;
 // somjeed peaks near 0.28 of full scale; 3.5x is as loud as the owner found clean on the speaker.
 constexpr float kVoiceGain = 3.5f;
 constexpr int kOutRate = 16000;
+constexpr uint32_t kHoldMinLeadMs = 1500;
 // 16 KB as in the speed spike; internal RAM, held only while a book's voice is loaded.
 constexpr uint32_t kWorkerStack = 16384;
 // Above the loop and render tasks (priority 1, also on core 1): a page repaint takes ~1 s of
 // core 1 and, sharing it equally, starved synthesis into audible gaps. The worker sleeps
 // whenever the ring is full, so the UI still runs.
 constexpr UBaseType_t kWorkerPriority = 3;
+// The loop task polls the keys and shares core 1 too. Below the worker it went 3 s without
+// running while synthesis kept up (measured), so Power clicks were missed or read as holds.
+// It sleeps at the end of every pass, so above the worker it costs synthesis little.
+constexpr UBaseType_t kLoopPriority = kWorkerPriority + 1;
 }  // namespace
 
 VoiceError ReadAloudEngine::load() {
@@ -67,6 +72,7 @@ VoiceError ReadAloudEngine::load() {
   ring.reset(new (std::nothrow) PcmRing(reinterpret_cast<int16_t*>(ringBuf.get()), kRaRingSamples));
   resampler.reset(new (std::nothrow) Resampler(model->sample_rate, kOutRate));
   if (resampler) resampler->setGain(kVoiceGain);
+  if (ring) ring->setGated(true);
   if (!ring || !resampler) {
     unload();
     return VoiceError::NoMemory;
@@ -79,6 +85,9 @@ VoiceError ReadAloudEngine::load() {
     return VoiceError::NoMemory;
   }
   worker = handle;
+  loopTask = xTaskGetCurrentTaskHandle();
+  loopPriority = uxTaskPriorityGet(nullptr);
+  vTaskPrioritySet(nullptr, kLoopPriority);
   LOG_INF("RA", "voice loaded: %u B model, %u B arena", static_cast<unsigned>(size),
           static_cast<unsigned>(arenaBytes));
   return VoiceError::None;
@@ -89,6 +98,7 @@ void ReadAloudEngine::unload() {
     quit.store(true);
     while (!workerDone.load()) vTaskDelay(pdMS_TO_TICKS(5));
     worker = nullptr;
+    vTaskPrioritySet(static_cast<TaskHandle_t>(loopTask), loopPriority);
   }
   {
     std::lock_guard<std::mutex> lock(queueLock);
@@ -120,6 +130,16 @@ void ReadAloudEngine::restart() {
   std::lock_guard<std::mutex> lock(queueLock);
   items.clear();
   generation.fetch_add(1);
+}
+
+void ReadAloudEngine::holdSynthesis(const uint32_t ms) { holdUntil.store(ms ? millis() + ms : 0); }
+
+bool ReadAloudEngine::held() const {
+  const uint32_t until = holdUntil.load();
+  if (until == 0 || static_cast<int32_t>(until - millis()) <= 0) return false;
+  // Never hold the voice into a gap: with less than this queued, synthesis goes on and the
+  // repaint waits instead (holding at sentence starts was audible, owner check).
+  return ring->available() >= kHoldMinLeadMs * (kOutRate / 1000);
 }
 
 bool ReadAloudEngine::idle() const {
@@ -249,7 +269,7 @@ int ReadAloudEngine::onPcm(const float* pcm, const long n, void* self) {
 }
 
 bool ReadAloudEngine::waitForRoom(const size_t samples) {
-  while (ring->freeSamples() < samples) {
+  while (ring->freeSamples() < samples || held()) {
     applyControls();
     if (cancelled()) return false;
     vTaskDelay(pdMS_TO_TICKS(20));

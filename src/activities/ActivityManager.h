@@ -108,6 +108,8 @@ class ActivityManager {
   void popActivity();
 
   bool preventAutoSleep() const;
+  bool claimsPowerClick() const;
+  bool requestsSleep() const;
   bool requiresExclusiveStorageLoop() const;
   bool isReaderActivity() const;
   // Bluetooth page turner (lib/BlePageTurner): the book in front, whether it has painted a page, and

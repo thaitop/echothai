@@ -1,4 +1,9 @@
 #include "EpubReaderActivity.h"
+#if CROSSPOINT_READ_ALOUD
+#include <Bitmap.h>
+
+#include "readaloud/ListeningScreen.h"
+#endif
 
 #include <BlePageTurner.h>
 #include <Epub/Page.h>
@@ -2046,6 +2051,10 @@ void EpubReaderActivity::renderBook() {
 
   updateBookmarkFlag();
 
+#if CROSSPOINT_READ_ALOUD
+  // Screen-off listening: the cover stays on the panel; only the position below is saved.
+  if (!readAloudListening)
+#endif
   {
     auto p = section->loadPage(section->currentPage);
     if (!p) {
@@ -2081,6 +2090,9 @@ void EpubReaderActivity::renderBook() {
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
     lastRenderCompleteMs = millis();
     markPageRendered();
+#if CROSSPOINT_READ_ALOUD
+    if (readAloud) readAloud->onPainted();
+#endif
   }
 
   const int estimatedTotalPages = section->estimatedTotalPages();
@@ -3735,11 +3747,41 @@ CrossPointPosition EpubReaderActivity::getCurrentPosition() const {
 }
 
 #if CROSSPOINT_READ_ALOUD
+void EpubReaderActivity::enterListening() {
+  RenderLock lock;
+  readAloudListening = true;
+  std::unique_ptr<HalFile> file;
+  std::unique_ptr<Bitmap> cover;
+  if (epub->generateCoverBmp(true)) {
+    file = std::make_unique<HalFile>();
+    if (Storage.openFileForRead("RA", epub->getCoverBmpPath(true), *file)) {
+      cover = std::make_unique<Bitmap>(*file);
+      if (cover->parseHeaders() != BmpReaderError::Ok) cover.reset();
+    }
+  }
+  drawListeningScreen(renderer, cover.get(), epub->getTitle().c_str(), tr(STR_READING_ALOUD));
+  renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+  readAloudLightWasOn = Frontlight.present() && Frontlight.isOn();
+  if (readAloudLightWasOn) Frontlight.setOn(false);
+  display.controllerIdle();
+}
+
+void EpubReaderActivity::exitListening() {
+  readAloudListening = false;
+  readAloud->holdForPaint();
+  if (readAloudLightWasOn) Frontlight.setOn(true);
+  forcedRefreshPending = true;  // a clean page over the cover
+  requestUpdate();
+}
+
 void EpubReaderActivity::startReadAloud() {
   if (!readAloud) readAloud = std::make_unique<ReadAloudSession>(renderer);
   RenderLock lock;
   if (!section || section->pageCount == 0) return;
   GUI.drawPopup(renderer, tr(STR_VOICE_LOADING));
+  // The listening screen's cover, made now: once the voice is loaded the JPEG decoder's
+  // ~52 KB no longer fits in internal RAM (49 KB free, measured). Cached on the SD card.
+  epub->generateCoverBmp(true);
   const VoiceError err = readAloud->start(*section, section->currentPage);
   if (err != VoiceError::None) {
     LOG_ERR("RA", "read aloud failed to start: %d", static_cast<int>(err));
@@ -3753,6 +3795,7 @@ void EpubReaderActivity::startReadAloud() {
 }
 
 bool EpubReaderActivity::handleHomeGesture() {
+  if (readAloudListening) return true;  // only Power and the volume keys work with the screen off
   if (!readAloud || !readAloud->active()) return false;
   {
     RenderLock lock;
@@ -3790,6 +3833,10 @@ void EpubReaderActivity::readAloudAction(const RaBarAction action) {
 }
 
 bool EpubReaderActivity::readAloudLoop() {
+  if (readAloudListening && (!readAloud || !readAloud->active())) {
+    readAloudSleep = true;  // the book ended with the screen off
+    return true;
+  }
   if (!readAloud || !readAloud->active()) return false;
 
   bool nextChapter = false;
@@ -3811,6 +3858,7 @@ bool EpubReaderActivity::readAloudLoop() {
           readAloudSpine = currentSpineIndex;
           readAloudPage = section->currentPage;
           readAloud->start(*section, section->currentPage);
+          readAloud->holdForPaint();
           requestUpdate();
         }
         int page = 0;
@@ -3818,10 +3866,20 @@ bool EpubReaderActivity::readAloudLoop() {
           case ReadAloudSession::Event::ShowPage:
             section->currentPage = page;
             readAloudPage = page;
+            if (readAloudListening) {
+              readAloud->onPainted();  // the screen is off: nothing to show first
+            } else {
+              readAloud->holdForPaint();
+            }
             requestUpdate();
             break;
           case ReadAloudSession::Event::Redraw:
-            requestUpdate();
+            if (readAloudListening) {
+              readAloud->onPainted();
+            } else {
+              readAloud->holdForPaint();
+              requestUpdate();
+            }
             break;
           case ReadAloudSession::Event::NextChapter:
             nextChapter = true;
@@ -3838,6 +3896,14 @@ bool EpubReaderActivity::readAloudLoop() {
     requestUpdate();
   }
 
+  if (mappedInput.wasShortPowerReleased()) {
+    if (readAloudListening) {
+      exitListening();
+    } else if (readAloud->playing()) {
+      enterListening();
+    }
+    return true;
+  }
   // Volume keys report BTN_UP/BTN_DOWN too, so they go first.
   if (gpio.wasVolumeKeyPressed(true)) {
     readAloud->changeVolume(5);
@@ -3847,6 +3913,7 @@ bool EpubReaderActivity::readAloudLoop() {
     readAloud->changeVolume(-5);
     return true;
   }
+  if (readAloudListening) return true;  // everything else waits for the screen
   int x = 0, y = 0;
   if (mappedInput.wasScreenTapped(x, y)) {
     const RaBarAction action = readAloud->hitControls(x, y);
