@@ -228,21 +228,29 @@ code {
   flex: none;
 }
 
-/* Device capture in a line-art frame */
+/* Device capture inside the E-Ink4-Plus drawing (images/device.svg, 436x738).
+   Its screen hole is at 37,35, 353x631; the capture sits under the drawing. */
 .screen {
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 10px;
-  background: var(--surface);
+  position: relative;
+  aspect-ratio: 436 / 738;
+  /* Follows the drawing's outline, side keys included. */
+  filter: drop-shadow(0 2px 3px rgb(20 40 10 / 0.18)) drop-shadow(0 12px 22px rgb(20 40 10 / 0.16));
 }
 .screen img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 684 / 1216;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  position: absolute;
+  left: calc(37 / 436 * 100%);
+  top: calc(35 / 738 * 100%);
+  width: calc(353 / 436 * 100%);
+  height: calc(631 / 738 * 100%);
+  object-fit: cover;
   background: #fff;
+}
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("images/device.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 /* Hero: centred copy, then a fan of the four Home themes. */
@@ -484,6 +492,28 @@ code {
 .device-top {
   padding: clamp(24px, 3vw, 40px);
   border-bottom: 1px dashed var(--primary);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+/* Two Plus drawings: Shelf behind, Calendar in front. */
+.device-pair {
+  display: flex;
+  align-items: flex-end;
+  padding: 8px 12px 4px 0;
+}
+.device-pair .screen {
+  width: clamp(110px, 13vw, 170px);
+}
+.pair-back {
+  rotate: -5deg;
+  margin-right: -40px;
+  margin-bottom: 20px;
+}
+.pair-front {
+  rotate: 3deg;
+  z-index: 1;
 }
 .device h3 {
   font: 600 1.875rem/1.33 var(--text);
@@ -493,7 +523,7 @@ code {
   font: 400 0.875rem/1.43 var(--mono);
   color: var(--muted);
 }
-.device-top > p:last-child {
+.device-text > p:last-child {
   margin-top: 16px;
   color: var(--muted);
 }
@@ -529,6 +559,26 @@ code {
   margin-top: 2px;
   font: 400 0.875rem/1.43 var(--mono);
   color: var(--muted);
+}
+.release-heading {
+  margin-top: 16px;
+  font-weight: 600;
+}
+.release-info ul {
+  margin-top: 6px;
+  padding-left: 1.3rem;
+}
+.release-info ul ul {
+  margin-top: 2px;
+}
+.release-info li + li {
+  margin-top: 4px;
+}
+.release-link {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--primary);
+  font-weight: 600;
 }
 
 details.sd {
@@ -751,6 +801,16 @@ details.sd ol li + li {
 }
 
 @media (max-width: 640px) {
+  .device-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .device-pair {
+    justify-content: center;
+    padding: 0;
+  }
+  .device-pair .screen {
+    width: 36vw;
+  }
   .masthead nav a:not(:last-child) {
     display: none;
   }
@@ -771,13 +831,6 @@ details.sd ol li + li {
   }
   .fan {
     padding: 32px 12px 64px;
-  }
-  .fan .screen {
-    padding: 6px;
-    border-radius: 16px;
-  }
-  .fan .screen img {
-    border-radius: 8px;
   }
   .fan-center {
     width: 32vw !important;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn an EchoThai release's files into the web flasher's firmware files.
 
-Usage: assemble.py <site_dir> <tag> <date>
+Usage: assemble.py <site_dir> <tag> <date> [notes_file]
 
 <site_dir> holds the flasher page and, from release <tag> (et-<N>):
   firmware.bin          the OTA image (served as the SD-card download)
@@ -10,6 +10,8 @@ Usage: assemble.py <site_dir> <tag> <date>
 This writes boot.bin (bootloader and partition table, up to nvs), app.bin (from
 the end of nvs: otadata and app) and flasher.json (the ESP Web Tools manifest),
 then deletes the factory image. Skipping nvs keeps the device secret on install.
+[notes_file] is the release's notes; the bullets under its "มีอะไรใหม่:" line
+become the page's "what's new" list.
 """
 
 import json
@@ -23,6 +25,36 @@ APP0_OFFSET = 0x10000
 PARTITION_TABLE_OFFSET = 0x8000
 
 
+NOTES_HEADING = "มีอะไรใหม่:"
+BULLET = re.compile(r"( *)[-*] +(.*)")
+
+
+def parse_notes(body: str) -> list[dict]:
+    """Bullets under the "มีอะไรใหม่:" line of the release notes.
+
+    Top-level bullets become items; indented bullets become their sub-items.
+    The list ends at the first non-blank line that is not a bullet.
+    """
+    lines = body.replace("\r\n", "\n").split("\n")
+    try:
+        start = [line.strip() for line in lines].index(NOTES_HEADING) + 1
+    except ValueError:
+        return []
+    notes: list[dict] = []
+    for line in lines[start:]:
+        if not line.strip():
+            continue
+        match = BULLET.fullmatch(line.rstrip())
+        if not match:
+            break
+        indent, text = match.groups()
+        if indent and notes:
+            notes[-1]["items"].append(text)
+        else:
+            notes.append({"text": text, "items": []})
+    return notes
+
+
 def find_nvs(image: bytes) -> tuple[int, int] | None:
     """(offset, size) of the nvs partition in the image's partition table."""
     for pos in range(PARTITION_TABLE_OFFSET, PARTITION_TABLE_OFFSET + 0xC00, 32):
@@ -34,7 +66,7 @@ def find_nvs(image: bytes) -> tuple[int, int] | None:
     return None
 
 
-def assemble(site: Path, tag: str, date: str) -> list[str]:
+def assemble(site: Path, tag: str, date: str, notes_body: str = "") -> list[str]:
     match = re.fullmatch(r"et-(\d+)", tag)
     if not match:
         return [f"tag {tag} is not et-<N>"]
@@ -55,12 +87,17 @@ def assemble(site: Path, tag: str, date: str) -> list[str]:
     (site / "boot.bin").write_bytes(boot)
     (site / "app.bin").write_bytes(app)
     paths["firmware.factory.bin"].unlink()
-    # "version", "date", "size", "firmware" and "license" are for the page.
+    notes = parse_notes(notes_body)
+    if notes_body.strip() and not notes:
+        # Not fatal: the page then shows no list.
+        print(f'::warning::release notes have no "{NOTES_HEADING}" line followed by "- " bullets')
+    # "version", "date", "size", "notes", "firmware" and "license" are for the page.
     manifest = {
         "name": "EchoThai – Metalio E-Ink4-Plus",
         "version": f"et{match.group(1)}",
         "date": date,
         "size": len(boot) + len(app),
+        "notes": notes,
         "firmware": "firmware.bin",
         "license": "LICENSE.txt",
         "new_install_prompt_erase": False,
@@ -76,10 +113,11 @@ def assemble(site: Path, tag: str, date: str) -> list[str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    problems = assemble(Path(sys.argv[1]), sys.argv[2], sys.argv[3])
+    notes_body = Path(sys.argv[4]).read_text(encoding="utf-8") if len(sys.argv) == 5 else ""
+    problems = assemble(Path(sys.argv[1]), sys.argv[2], sys.argv[3], notes_body)
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     return 1 if problems else 0

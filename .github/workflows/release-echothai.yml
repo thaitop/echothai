@@ -5,7 +5,8 @@ name: EchoThai Release
 # flasher. Release steps: set [crosspoint] echo_release = N in platformio.ini,
 # commit and push, then create release et-<N> on that commit as a pre-release
 # (gh release create et-<N> --prerelease --target main). A failed run leaves it
-# a pre-release, which OTA and the flasher ignore.
+# a pre-release, which OTA and the flasher ignore. The flasher shows the "- "
+# bullets under a "มีอะไรใหม่:" line of the release notes (flasher/assemble.py).
 
 on:
   release:

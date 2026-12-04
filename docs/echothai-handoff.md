@@ -74,6 +74,9 @@ data to this repository.
    Publish a release:
    1. Set `[crosspoint] echo_release = N` in `platformio.ini`, commit, push to `main`.
    2. `gh release create et-<N> --prerelease --target main --title et-<N> --notes "..."`
+      The flasher page shows the "- " bullets under a `มีอะไรใหม่:` line of the notes
+      (indent a bullet for a sub-item, `**bold**` works); the list ends at the first
+      other line. Without that line the page shows no list (the workflow warns).
    3. `.github/workflows/release-echothai.yml` builds the Plus firmware, checks its
       version, attaches the OTA image, the factory image and `LICENSE.txt`
       (`scripts/build_release_license.py`), promotes the release to latest, and runs

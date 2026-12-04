@@ -183,11 +183,52 @@ if ("serial" in navigator && window.isSecureContext) {
   card.querySelector("[data-flash-unsupported]").hidden = false;
 }
 
+const RELEASES_URL = "https://github.com/thaitop/echothai/releases";
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
   return node;
+}
+
+// Split text on **bold** pairs. An unpaired ** stays as text.
+function inlineSegments(text) {
+  const segments = [];
+  let rest = text;
+  for (;;) {
+    const open = rest.indexOf("**");
+    const close = open < 0 ? -1 : rest.indexOf("**", open + 2);
+    if (close < 0) break;
+    if (open > 0) segments.push({ text: rest.slice(0, open), bold: false });
+    segments.push({ text: rest.slice(open + 2, close), bold: true });
+    rest = rest.slice(close + 2);
+  }
+  if (rest || segments.length === 0) segments.push({ text: rest, bold: false });
+  return segments;
+}
+
+// Release text is placed with textContent only; **bold** becomes <strong>.
+function richText(tag, text) {
+  const node = el(tag);
+  for (const segment of inlineSegments(text)) {
+    node.append(segment.bold ? el("strong", "", segment.text) : document.createTextNode(segment.text));
+  }
+  return node;
+}
+
+function notesList(notes) {
+  const list = el("ul");
+  for (const note of notes) {
+    const item = richText("li", note.text);
+    if (note.items.length) {
+      const sub = el("ul");
+      for (const text of note.items) sub.append(richText("li", text));
+      item.append(sub);
+    }
+    list.append(item);
+  }
+  return list;
 }
 
 // "2026-12-01" -> "1 ธ.ค. 2026" (Gregorian year).
@@ -200,8 +241,8 @@ function formatThaiDate(isoDate) {
   });
 }
 
-// Release number, size and date in the hero and on the card, the SD-card
-// download and the release's license file. Without a manifest (no release yet,
+// Release number, size, date and what's new in the hero and on the card, the
+// SD-card download and the release's license file. Without a manifest (no release yet,
 // or a local preview) the install button stays and fails with a download error.
 fetch(device.manifest)
   .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -212,6 +253,12 @@ fetch(device.manifest)
     const meta = [m.size ? `${(m.size / 1048576).toFixed(1)} MB` : "", date].filter(Boolean).join(" · ");
     box.append(el("p", "release-title", `EchoThai ${m.version}`));
     if (meta) box.append(el("p", "release-meta", meta));
+    if (Array.isArray(m.notes) && m.notes.length) {
+      box.append(el("p", "release-heading", "มีอะไรใหม่"), notesList(m.notes));
+    }
+    const link = el("a", "release-link", "ดูรุ่นก่อนหน้า");
+    link.href = RELEASES_URL;
+    box.append(link);
     box.hidden = false;
     if (m.license) {
       const link = document.querySelector("[data-license-link]");
