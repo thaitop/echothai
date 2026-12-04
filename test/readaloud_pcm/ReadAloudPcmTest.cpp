@@ -90,6 +90,47 @@ TEST(PcmRing, ClearDropsDataAndMarks) {
   EXPECT_EQ(r.audibleSentence(), -1);
 }
 
+TEST(PcmRing, HeldSamplesStaySilentUntilRelease) {
+  std::vector<int16_t> buf(16);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t s[4] = {3, 3, 3, 3};
+  int16_t out[4];
+  r.hold();
+  r.markSentence(2);
+  r.write(s, 4);
+  EXPECT_EQ(r.available(), 0u);
+  r.readForPlayback(out, 4);
+  EXPECT_EQ(out[0], 0);
+  EXPECT_EQ(r.audibleSentence(), -1);
+  EXPECT_EQ(r.heldSamples(), 4u);
+  r.release();
+  r.readForPlayback(out, 4);
+  EXPECT_EQ(out[0], 3);
+  EXPECT_EQ(r.audibleSentence(), 2);
+}
+
+TEST(PcmRing, HeldSamplesCountAgainstFreeSpace) {
+  std::vector<int16_t> buf(4);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t s[4] = {1, 1, 1, 1};
+  r.hold();
+  r.write(s, 3);
+  EXPECT_EQ(r.freeSamples(), 1u);
+}
+
+TEST(PcmRing, ClearEndsHold) {
+  std::vector<int16_t> buf(8);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t s[2] = {4, 4};
+  int16_t out[2];
+  r.hold();
+  r.write(s, 2);
+  r.clear();
+  r.write(s, 2);
+  r.readForPlayback(out, 2);
+  EXPECT_EQ(out[0], 4);
+}
+
 TEST(Resampler, Resample22050To16000Length) {
   Resampler rs(22050, 16000);
   std::vector<float> in(22050, 0.5f);
@@ -108,6 +149,25 @@ TEST(Resampler, Resample22050To16000Length) {
 TEST(Resampler, ClipsToInt16) {
   Resampler rs(16000, 16000);
   const float in[3] = {2.0f, -2.0f, 0.0f};
+  int16_t out[3];
+  ASSERT_GE(rs.process(in, 3, out, 3), 2u);
+  EXPECT_EQ(out[0], 32767);
+  EXPECT_EQ(out[1], -32768);
+}
+
+TEST(Resampler, AppliesGain) {
+  Resampler rs(16000, 16000);
+  rs.setGain(2.0f);
+  const float in[3] = {0.1f, 0.1f, 0.1f};
+  int16_t out[3];
+  ASSERT_GE(rs.process(in, 3, out, 3), 1u);
+  EXPECT_NEAR(out[0], 0.2f * 32767.0f, 2.0f);
+}
+
+TEST(Resampler, GainNeverWrapsPastFullScale) {
+  Resampler rs(16000, 16000);
+  rs.setGain(3.0f);
+  const float in[3] = {0.9f, -0.9f, 0.0f};
   int16_t out[3];
   ASSERT_GE(rs.process(in, 3, out, 3), 2u);
   EXPECT_EQ(out[0], 32767);

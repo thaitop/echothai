@@ -24,3 +24,8 @@ HalMemory::PsramBuffer HalMemory::allocatePsram(size_t bytes) {
   // the owning handle releases this block through the matching heap API.
   return PsramBuffer(static_cast<uint8_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
 }
+
+HalMemory::PsramBuffer HalMemory::allocatePsram(size_t bytes, size_t alignment) {
+  return PsramBuffer(
+      static_cast<uint8_t*>(heap_caps_aligned_alloc(alignment, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+}

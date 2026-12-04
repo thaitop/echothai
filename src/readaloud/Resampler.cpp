@@ -21,7 +21,7 @@ size_t Resampler::process(const float* in, const size_t n, int16_t* out, const s
     if (i + 1 >= static_cast<long>(n)) break;
     const float a = i < 0 ? last : in[i];
     const float b = in[i + 1];
-    out[w++] = toPcm(a + (b - a) * static_cast<float>(t - i));
+    out[w++] = toPcm((a + (b - a) * static_cast<float>(t - i)) * gain);
     t += step;
   }
   t -= static_cast<double>(n);
