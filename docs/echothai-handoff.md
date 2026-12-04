@@ -19,10 +19,8 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
 - Decision ledger (rulings, deferred minors):
   `.superpowers/sdd/2026-12-04-plus-read-aloud/progress.md` (git-ignored, copy it before
   cleaning the worktree).
-- FreeInk SDK: the firmware pins `7c15d42` (volume keys vs bezel keys). It exists only on
-  the local SDK branch `thai-eink4plus-readaloud` in `freeink-sdk/`. `.gitmodules` points
-  to `thaitop/freeink-sdk` branch `thai-eink4plus`. A fresh clone cannot build until this
-  commit is pushed to a remote the EchoThai repo can reach.
+- FreeInk SDK: the firmware pins `7c15d42` (volume keys vs bezel keys), on the public
+  fork `thaitop/freeink-sdk` branch `echothai` (`.gitmodules`).
 - Voice: `/voice/somjeed.vtts` on the SD card. It is built from `~/Documents/GitHub/somjeed`
   (`build/kaggle/out/joint/final.vtts`, latent padded to 112).
 
@@ -42,7 +40,7 @@ read aloud (Thai TTS). CrossPoint Thai stays public and never gets EchoThai code
    `scripts/firmware_size_history.py` (`--env` default), `scripts/git_branch.py` env list.
    CI `pio check` now runs on the Plus env and is not yet proven; CI runs only on
    `develop` pushes and pull requests.
-2. **SDK:** push SDK `7c15d42` to a remote the new repo can use; update `.gitmodules`.
+2. **SDK (done 2026-12-04):** `7c15d42` is on `thaitop/freeink-sdk` branch `echothai`.
 3. **Name and version:** the firmware still reports `CROSSPOINT_VERSION` `2.1.0-th5`
    and the CrossPoint name. Pick EchoThai's version scheme and name strings.
 4. **Updates (OTA):** `src/network/ThaiRelease.h` checks `thaitop/crosspoint-thai`
