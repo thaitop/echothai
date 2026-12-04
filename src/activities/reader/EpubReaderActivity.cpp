@@ -2,6 +2,7 @@
 #if CROSSPOINT_READ_ALOUD
 #include <Bitmap.h>
 
+#include "ReadingLogStore.h"
 #include "readaloud/ListeningScreen.h"
 #endif
 
@@ -245,6 +246,9 @@ ClipSelectionActivity::Selection lookupReturnSelectionFor(const ClippingResult& 
 
 EpubReaderActivity::~EpubReaderActivity() {
   ImageBlock::setExtractor(nullptr, nullptr);
+#if CROSSPOINT_READ_ALOUD && CROSSPOINT_GRAY_UI
+  if (readAloudListening) renderer.endGrayFrame();  // the sleep screen draws next
+#endif
   // ActivityManager destroys activities with its RenderLock already held;
   // taking another here self-deadlocks (renderingMutex is non-recursive).
   settleOverlayRefresh();
@@ -1705,6 +1709,18 @@ void EpubReaderActivity::beginLoanTimeSync() {
   });
 }
 
+void EpubReaderActivity::saveProgressIfMoved() {
+  const int estimatedTotalPages = section->estimatedTotalPages();
+  if (currentSpineIndex != lastSavedSpineIndex || section->currentPage != lastSavedPage ||
+      estimatedTotalPages != lastSavedPageCount) {
+    if (saveProgress(currentSpineIndex, section->currentPage, estimatedTotalPages)) {
+      lastSavedSpineIndex = currentSpineIndex;
+      lastSavedPage = section->currentPage;
+      lastSavedPageCount = estimatedTotalPages;
+    }
+  }
+}
+
 void EpubReaderActivity::render(RenderLock&& lock) {
   if (loadFailurePopup.isActive()) {
     renderer.clearScreen();
@@ -2026,6 +2042,13 @@ void EpubReaderActivity::renderBook() {
 
   applyDeferredReposition();
 
+#if CROSSPOINT_READ_ALOUD
+  if (readAloudListening) {
+    // The listening screen stays on the panel and in the buffer; only the position moves.
+    saveProgressIfMoved();
+    return;
+  }
+#endif
   renderer.clearScreen();
 
   if (section->pageCount == 0) {
@@ -2051,10 +2074,6 @@ void EpubReaderActivity::renderBook() {
 
   updateBookmarkFlag();
 
-#if CROSSPOINT_READ_ALOUD
-  // Screen-off listening: the cover stays on the panel; only the position below is saved.
-  if (!readAloudListening)
-#endif
   {
     auto p = section->loadPage(section->currentPage);
     if (!p) {
@@ -2095,15 +2114,7 @@ void EpubReaderActivity::renderBook() {
 #endif
   }
 
-  const int estimatedTotalPages = section->estimatedTotalPages();
-  if (currentSpineIndex != lastSavedSpineIndex || section->currentPage != lastSavedPage ||
-      estimatedTotalPages != lastSavedPageCount) {
-    if (saveProgress(currentSpineIndex, section->currentPage, estimatedTotalPages)) {
-      lastSavedSpineIndex = currentSpineIndex;
-      lastSavedPage = section->currentPage;
-      lastSavedPageCount = estimatedTotalPages;
-    }
-  }
+  saveProgressIfMoved();
 
   showPendingSyncSaveError();
 
@@ -3747,27 +3758,68 @@ CrossPointPosition EpubReaderActivity::getCurrentPosition() const {
 }
 
 #if CROSSPOINT_READ_ALOUD
+namespace {
+// The listening screen's battery line is redrawn this often, waking the panel briefly.
+constexpr unsigned long kListeningBatteryMs = 5UL * 60 * 1000;
+
+std::string batteryLine() {
+  return std::string(tr(STR_BATTERY)) + " " + std::to_string(powerManager.getBatteryPercentage()) + "%";
+}
+}  // namespace
+
 void EpubReaderActivity::enterListening() {
   RenderLock lock;
   readAloudListening = true;
   std::unique_ptr<HalFile> file;
   std::unique_ptr<Bitmap> cover;
-  if (epub->generateCoverBmp(true)) {
+  if (epub->generateCoverBmp(false)) {
     file = std::make_unique<HalFile>();
-    if (Storage.openFileForRead("RA", epub->getCoverBmpPath(true), *file)) {
+    if (Storage.openFileForRead("RA", epub->getCoverBmpPath(false), *file)) {
       cover = std::make_unique<Bitmap>(*file);
       if (cover->parseHeaders() != BmpReaderError::Ok) cover.reset();
     }
   }
-  drawListeningScreen(renderer, cover.get(), epub->getTitle().c_str(), tr(STR_READING_ALOUD));
+  std::string detail = epub->getAuthor();
+  if (!detail.empty()) detail += " · ";
+  detail += std::to_string(getProgressBasisPoints() / 100) + "%";
+  std::string status = tr(STR_READING_ALOUD);
+  struct tm now;
+  if (ReadingLogStore::localDate(now)) {
+    char clock[8];
+    snprintf(clock, sizeof(clock), "%02d:%02d", now.tm_hour, now.tm_min);
+    status += std::string(" · ") + clock;
+  }
+  const std::string battery = batteryLine();
+#if CROSSPOINT_GRAY_UI
+  // A 16-level frame, kept open while listening so the battery line can be redrawn over it.
+  renderer.beginGrayFrame();
+#endif
+  readAloudBatteryY = drawListeningScreen(renderer, cover.get(), {epub->getTitle().c_str(), detail.c_str(), status.c_str(), battery.c_str()});
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+  readAloudBatteryAt = millis();
   readAloudLightWasOn = Frontlight.present() && Frontlight.isOn();
   if (readAloudLightWasOn) Frontlight.setOn(false);
   display.controllerIdle();
 }
 
+void EpubReaderActivity::refreshListeningBattery() {
+  if (millis() - readAloudBatteryAt < kListeningBatteryMs) return;
+  RenderLock lock(RenderLock::Mode::Try);
+  if (!lock.ownsLock()) return;
+  readAloudBatteryAt = millis();
+  drawListeningBattery(renderer, readAloudBatteryY, batteryLine().c_str());
+  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  display.controllerIdle();
+}
+
 void EpubReaderActivity::exitListening() {
   readAloudListening = false;
+#if CROSSPOINT_GRAY_UI
+  {
+    RenderLock lock;
+    renderer.endGrayFrame();
+  }
+#endif
   readAloud->holdForPaint();
   if (readAloudLightWasOn) Frontlight.setOn(true);
   forcedRefreshPending = true;  // a clean page over the cover
@@ -3781,7 +3833,7 @@ void EpubReaderActivity::startReadAloud() {
   GUI.drawPopup(renderer, tr(STR_VOICE_LOADING));
   // The listening screen's cover, made now: once the voice is loaded the JPEG decoder's
   // ~52 KB no longer fits in internal RAM (49 KB free, measured). Cached on the SD card.
-  epub->generateCoverBmp(true);
+  epub->generateCoverBmp(false);
   const VoiceError err = readAloud->start(*section, section->currentPage);
   if (err != VoiceError::None) {
     LOG_ERR("RA", "read aloud failed to start: %d", static_cast<int>(err));
@@ -3913,7 +3965,11 @@ bool EpubReaderActivity::readAloudLoop() {
     readAloud->changeVolume(-5);
     return true;
   }
-  if (readAloudListening) return true;  // everything else waits for the screen
+  if (readAloudListening) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) readAloud->togglePause();
+    refreshListeningBattery();
+    return true;  // everything else waits for the screen
+  }
   int x = 0, y = 0;
   if (mappedInput.wasScreenTapped(x, y)) {
     const RaBarAction action = readAloud->hitControls(x, y);

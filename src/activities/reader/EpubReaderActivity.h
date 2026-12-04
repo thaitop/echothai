@@ -139,8 +139,11 @@ class EpubReaderActivity final : public ReaderActivity {
   std::atomic<bool> readAloudListening{false};
   bool readAloudLightWasOn = false;
   bool readAloudSleep = false;
+  unsigned long readAloudBatteryAt = 0;
+  int readAloudBatteryY = 0;
   void enterListening();
   void exitListening();
+  void refreshListeningBattery();
   bool claimsPowerClick() override { return readAloudListening || (readAloud && readAloud->playing()); }
   bool requestsSleep() override { return readAloudSleep; }
 #endif
@@ -211,6 +214,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void clearDeferredReposition();
   void rememberCurrentContentOffset();
   bool saveProgress(int spineIndex, int currentPage, int pageCount);
+  void saveProgressIfMoved();
   void jumpToPercent(int percent);
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action);
   int currentTocIndex() const;

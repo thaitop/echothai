@@ -2,14 +2,21 @@
 
 #include <cstdint>
 
-// How dark the screen-off listening screen is at row y: 0 keeps the cover, 255 is black.
-// The bottom 35% fades and the last 15% is solid, where the title and status go.
-uint8_t fadeLevel(int y, int screenH);
-
 #if CROSSPOINT_READ_ALOUD
 class Bitmap;
 class GfxRenderer;
-// Draws the book cover (or a black screen without one) fading to black at the bottom, with
-// the title and status in white. Leaves the frame in the buffer; the caller shows it.
-void drawListeningScreen(GfxRenderer& renderer, const Bitmap* cover, const char* title, const char* status);
+
+struct ListeningText {
+  const char* title;
+  const char* detail;   // author and progress
+  const char* status;   // reading aloud, since when
+  const char* battery;  // refreshed every few minutes, see drawListeningBattery()
+};
+
+// The screen-off listening screen: on black, the whole cover in a white frame at the top,
+// and the text in the space under the frame. Leaves the frame in the buffer and returns the
+// battery line's y for drawListeningBattery().
+int drawListeningScreen(GfxRenderer& renderer, const Bitmap* cover, const ListeningText& text);
+// Redraws only the battery line of a drawn listening screen.
+void drawListeningBattery(GfxRenderer& renderer, int y, const char* battery);
 #endif
