@@ -1,4 +1,4 @@
-# เสียง "สมจีด" (somjeed.vtts): ไลเซนส์
+# เสียง "ส้มจี๊ด" (somjeed.vtts): ไลเซนส์
 
 ไฟล์เสียง `somjeed.vtts` ไม่ได้อยู่ในเฟิร์มแวร์ EchoThai และไม่อยู่ภายใต้ GPLv3 ของเฟิร์มแวร์
 ไฟล์นี้แจกแยกต่างหาก ภายใต้สัญญาอนุญาต
@@ -24,7 +24,7 @@ Copyright 2026 Uthai Moolpak
 
 เครดิตที่ต้องให้เมื่อส่งต่อ:
 
-> เสียง "สมจีด" โดย Uthai Moolpak (EchoThai), CC BY-NC-ND 4.0
+> เสียง "ส้มจี๊ด" โดย Uthai Moolpak (EchoThai), CC BY-NC-ND 4.0
 > (https://creativecommons.org/licenses/by-nc-nd/4.0/)
 > ฝึกจากชุดข้อมูล Som-TTS ของ PyThaiNLP (CC BY 4.0)
 
@@ -35,7 +35,7 @@ https://github.com/thaitop/echothai
 
 เสียงนี้ใช้เวลาและค่าใช้จ่ายสูงในการฝึก ขอความกรุณาอย่านำไฟล์เสียง หรือเสียงที่สังเคราะห์จากไฟล์นี้
 ไปใช้ฝึกหรือกลั่น (distill) โมเดลเสียงอื่น และถ้าเผยแพร่เสียงที่สังเคราะห์ได้ ขอให้บอกว่ามาจากเสียง
-"สมจีด" ของ EchoThai ข้อเหล่านี้เป็นคำขอ ไม่ใช่เงื่อนไขเพิ่มเติมของสัญญา
+"ส้มจี๊ด" ของ EchoThai ข้อเหล่านี้เป็นคำขอ ไม่ใช่เงื่อนไขเพิ่มเติมของสัญญา
 
 ## ที่มาของข้อมูล
 
@@ -44,4 +44,4 @@ https://github.com/thaitop/echothai
   (https://creativecommons.org/licenses/by/4.0/) ไฟล์เสียงนี้ไม่มีเสียงจากชุดข้อมูลรวมอยู่
 - ข้อความฝึกเพิ่มเติมอ่านด้วยเสียง thai_som ของ Kokoro และแปลงเป็นหน่วยเสียงด้วย
   awslabs/FastThaiG2P (Apache-2.0)
-- ตัวรันเสียง vtts ใช้ Apache-2.0 (`lib/Vtts/LICENSE`, `lib/Vtts/NOTICE`)
+- ตัวรันเสียง vtts ใช้ Apache-2.0 (`lib/Vtts/LICENSE` และ `lib/Vtts/NOTICE` ใน https://github.com/thaitop/echothai)

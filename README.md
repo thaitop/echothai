@@ -41,6 +41,7 @@ EchoThai คือเฟิร์มแวร์ e-reader สำหรับ **M
 - คำภาษาอังกฤษในข้อความไทยจะข้ามไป ไม่อ่าน
 
 ต้องมีไฟล์เสียง `somjeed.vtts` อยู่ที่ `/voice/somjeed.vtts` บน SD card
+ดาวน์โหลดได้จาก[หน้าเว็บติดตั้ง](https://thaitop.github.io/echothai/#voice)
 ไฟล์เสียงแจกแยกจากเฟิร์มแวร์ ภายใต้ไลเซนส์ของตัวเอง (ดูหัวข้อ License)
 
 ### การแสดงผลภาษาไทยในหนังสือ
@@ -188,7 +189,7 @@ flash ผ่าน USB ด้วย `pio run -e metalio_eink4_plus -t upload`
   โค้ดจาก CrossPoint Reader อยู่ภายใต้ MIT ([LICENSE](./LICENSE))
   รายละเอียดของแต่ละส่วนดูที่ [licenses/README.md](./licenses/README.md)
   และไฟล์ `LICENSE.txt` ที่แนบกับแต่ละ release
-- **ไฟล์เสียง "สมจีด" (`somjeed.vtts`) ไม่ได้อยู่ในเฟิร์มแวร์และไม่ใช่ GPLv3**
+- **ไฟล์เสียง "ส้มจี๊ด" (`somjeed.vtts`) ไม่ได้อยู่ในเฟิร์มแวร์และไม่ใช่ GPLv3**
   แจกภายใต้ CC BY-NC-ND 4.0 ดูเงื่อนไขที่ [licenses/somjeed-voice.md](./licenses/somjeed-voice.md)
 - ตัวสังเคราะห์เสียง vtts (Apache-2.0); เสียงฝึกจากชุดข้อมูล Som-TTS ของ PyThaiNLP (CC BY 4.0)
 - อักษรไทยในฟอนต์ UI: Noto Sans Thai (SIL Open Font License)

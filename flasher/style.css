@@ -590,6 +590,17 @@ details.sd ol li + li {
 .after ol li + li {
   margin-top: 8px;
 }
+.voice > p {
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+.voice .btn {
+  margin-top: 20px;
+}
+.voice .voice-license {
+  margin-top: 16px;
+  font-size: 0.9rem;
+}
 
 /* Install dialog (flasher.js) */
 .flash-dialog {

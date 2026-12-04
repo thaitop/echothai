@@ -585,7 +585,7 @@ STR_PWR_BTN_FOOTNOTE_BACK: "กลับจากเชิงอรรถด่�
 STR_BACK_SHORT_TO_FILE_BROWSER: "กดกลับสั้นไปหน้าเรียกดูไฟล์"
 STR_SET_SLEEP_COVER: "ตั้งเป็นภาพปก"
 STR_READ_ALOUD: "อ่านออกเสียง"
-STR_VOICE_MISSING: "ไม่พบไฟล์เสียง"
+STR_VOICE_MISSING: "ไม่พบ /voice/somjeed.vtts"
 STR_VOICE_LOADING: "กำลังโหลดเสียง…"
 STR_READING_ALOUD: "กำลังอ่านออกเสียง"
 STR_READ_ALOUD_FAILED: "เริ่มอ่านออกเสียงไม่ได้"

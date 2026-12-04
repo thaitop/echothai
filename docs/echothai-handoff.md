@@ -102,9 +102,19 @@ data to this repository.
    the first GitHub release (et-3) is out.
 7. **EPDiy and other LGPL parts:** no longer needed: with the firmware source public
    under GPLv3, users can rebuild and relink.
-8. **Voice delivery:** how users get `somjeed.vtts` on the SD card (download page, flasher),
-   always with `licenses/somjeed-voice.md` next to it.
-   The missing-voice popup does not say the path.
+8. **Voice delivery (built 2026-12-04):** the owner chose a download on the flasher page
+   (`#voice`), not an on-device download (no flash or Thai-string room for it). The zip
+   `echothai-voice-somjeed.zip` holds `voice/somjeed.vtts` and `voice/LICENSE-somjeed.md`
+   (a copy of `licenses/somjeed-voice.md`); users unzip it to the SD root or upload it in
+   the device's file transfer page. It is an asset of release `voice-1`, which stays a
+   **pre-release** so it never becomes "latest" (OTA reads latest; the release workflow
+   skips tags that are not `et-*`). voice-1 must be the latent-padded voice the owner uses
+   (`somjeed112.vtts` = `final-pad.vtts`, 2517168 bytes, sha256 `59be32f9...`), renamed
+   `somjeed.vtts` in the zip. The unpadded `final.vtts` runs slower than real time on the
+   Plus (RTF ~1.3). Not uploaded yet: the owner uploads it when ready.
+   A new voice: zip it the same way, `gh release create voice-<N> --prerelease`, and change
+   the link in `flasher/index.html`. The missing-voice popup now names the path
+   (`STR_VOICE_MISSING`, ships with et-3).
 
 ## Limits to know
 
