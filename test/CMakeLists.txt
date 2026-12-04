@@ -138,3 +138,4 @@ add_test(NAME recursive_dictionary COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT
 add_subdirectory(vtts_thai_frontend)
 add_subdirectory(vtts_synth)
 add_subdirectory(readaloud_sentences)
+add_subdirectory(readaloud_pcm)

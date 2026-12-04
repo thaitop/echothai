@@ -1,0 +1,129 @@
+#include <gtest/gtest.h>
+
+#include <cstring>
+#include <vector>
+
+#include "src/readaloud/PcmRing.h"
+#include "src/readaloud/Resampler.h"
+
+namespace {
+
+TEST(PcmRing, RoundTripsSamples) {
+  std::vector<int16_t> buf(8);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t in[5] = {1, 2, 3, 4, 5};
+  EXPECT_EQ(r.write(in, 5), 5u);
+  int16_t out[5] = {};
+  EXPECT_EQ(r.readForPlayback(out, 5), 5u);
+  EXPECT_EQ(std::memcmp(in, out, sizeof in), 0);
+}
+
+TEST(PcmRing, WrapsAround) {
+  std::vector<int16_t> buf(4);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t a[3] = {1, 2, 3}, b[3] = {4, 5, 6};
+  int16_t out[3];
+  r.write(a, 3);
+  r.readForPlayback(out, 3);
+  EXPECT_EQ(r.write(b, 3), 3u);
+  r.readForPlayback(out, 3);
+  EXPECT_EQ(out[0], 4);
+  EXPECT_EQ(out[2], 6);
+}
+
+TEST(PcmRing, WriteStopsWhenFull) {
+  std::vector<int16_t> buf(4);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t in[6] = {1, 2, 3, 4, 5, 6};
+  EXPECT_EQ(r.write(in, 6), 4u);
+  EXPECT_EQ(r.freeSamples(), 0u);
+}
+
+TEST(PcmRing, UnderrunReturnsSilenceNotStaleData) {
+  std::vector<int16_t> buf(4);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t in[4] = {9, 9, 9, 9};
+  int16_t out[4];
+  r.write(in, 4);
+  r.readForPlayback(out, 4);
+  const int16_t two[2] = {7, 7};
+  r.write(two, 2);
+  EXPECT_EQ(r.readForPlayback(out, 4), 4u);
+  EXPECT_EQ(out[0], 7);
+  EXPECT_EQ(out[1], 7);
+  EXPECT_EQ(out[2], 0);
+  EXPECT_EQ(out[3], 0);
+}
+
+TEST(PcmRing, AudibleSentenceAdvancesOnlyWhenMarkIsPlayed) {
+  std::vector<int16_t> buf(16);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t s[4] = {1, 1, 1, 1};
+  int16_t out[4];
+  EXPECT_EQ(r.audibleSentence(), -1);
+  r.markSentence(3);
+  r.write(s, 4);
+  r.markSentence(4);
+  r.write(s, 4);
+  EXPECT_EQ(r.audibleSentence(), -1);
+  r.readForPlayback(out, 1);
+  EXPECT_EQ(r.audibleSentence(), 3);
+  r.readForPlayback(out, 3);
+  EXPECT_EQ(r.audibleSentence(), 3);
+  r.readForPlayback(out, 1);
+  EXPECT_EQ(r.audibleSentence(), 4);
+}
+
+TEST(PcmRing, ClearDropsDataAndMarks) {
+  std::vector<int16_t> buf(8);
+  PcmRing r(buf.data(), buf.size());
+  const int16_t s[4] = {5, 5, 5, 5};
+  int16_t out[2];
+  r.markSentence(1);
+  r.write(s, 4);
+  r.readForPlayback(out, 1);
+  r.clear();
+  EXPECT_EQ(r.audibleSentence(), -1);
+  EXPECT_EQ(r.available(), 0u);
+  r.readForPlayback(out, 2);
+  EXPECT_EQ(out[0], 0);
+  EXPECT_EQ(r.audibleSentence(), -1);
+}
+
+TEST(Resampler, Resample22050To16000Length) {
+  Resampler rs(22050, 16000);
+  std::vector<float> in(22050, 0.5f);
+  std::vector<int16_t> out(20000);
+  size_t got = 0;
+  const size_t chunks[] = {1000, 7, 4096, 13, 22050 - 1000 - 7 - 4096 - 13};
+  size_t off = 0;
+  for (size_t c : chunks) {
+    got += rs.process(in.data() + off, c, out.data() + got, out.size() - got);
+    off += c;
+  }
+  EXPECT_NEAR(static_cast<double>(got), 16000.0, 1.0);
+  EXPECT_EQ(out[got / 2], static_cast<int16_t>(0.5f * 32767.0f));
+}
+
+TEST(Resampler, ClipsToInt16) {
+  Resampler rs(16000, 16000);
+  const float in[3] = {2.0f, -2.0f, 0.0f};
+  int16_t out[3];
+  ASSERT_GE(rs.process(in, 3, out, 3), 2u);
+  EXPECT_EQ(out[0], 32767);
+  EXPECT_EQ(out[1], -32768);
+}
+
+TEST(StreamWav, HeaderIs16kMono16Bit) {
+  uint8_t h[44];
+  makeStreamWavHeader(h);
+  EXPECT_EQ(std::memcmp(h, "RIFF", 4), 0);
+  EXPECT_EQ(std::memcmp(h + 8, "WAVEfmt ", 8), 0);
+  EXPECT_EQ(h[20] | h[21] << 8, 1);   // PCM
+  EXPECT_EQ(h[22] | h[23] << 8, 1);   // mono
+  EXPECT_EQ(h[24] | h[25] << 8 | h[26] << 16, 16000);
+  EXPECT_EQ(h[34] | h[35] << 8, 16);  // bits
+  EXPECT_EQ(std::memcmp(h + 36, "data", 4), 0);
+}
+
+}  // namespace
