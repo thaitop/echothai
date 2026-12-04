@@ -21,8 +21,7 @@ RaBarAction hitBar(const RaBarLayout& layout, const int x, const int y) {
   return RaBarAction::None;
 }
 
-bool sentenceUnderBar(const RaBarLayout& layout, const RaWord* words, const RaSentence& sentence,
-                      const uint16_t page) {
+bool sentenceUnderBar(const RaBarLayout& layout, const RaWord* words, const RaSentence& sentence, const uint16_t page) {
   const RaRect& b = layout.bar;
   for (uint16_t i = sentence.firstWord; i <= sentence.lastWord; i++) {
     const RaWord& w = words[i];

@@ -235,8 +235,8 @@ TEST(StreamWav, HeaderIs16kMono16Bit) {
   makeStreamWavHeader(h);
   EXPECT_EQ(std::memcmp(h, "RIFF", 4), 0);
   EXPECT_EQ(std::memcmp(h + 8, "WAVEfmt ", 8), 0);
-  EXPECT_EQ(h[20] | h[21] << 8, 1);   // PCM
-  EXPECT_EQ(h[22] | h[23] << 8, 1);   // mono
+  EXPECT_EQ(h[20] | h[21] << 8, 1);  // PCM
+  EXPECT_EQ(h[22] | h[23] << 8, 1);  // mono
   EXPECT_EQ(h[24] | h[25] << 8 | h[26] << 16, 16000);
   EXPECT_EQ(h[34] | h[35] << 8, 16);  // bits
   EXPECT_EQ(std::memcmp(h + 36, "data", 4), 0);

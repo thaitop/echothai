@@ -11,26 +11,27 @@
 
 namespace {
 // Streaming chunk: 128 frames keeps synthesis ahead of playback on core 1 (RTF ~0.9
-// measured with the speaker playing; 64 frames ran close to real time).
+// measured with the speaker playing).
 constexpr int kChunkFrames = 128;
 constexpr uint32_t kSentenceGapMs = 250;
 // From silence, this much audio is queued before playback starts (measured on the Plus:
 // with 12-frame first steps, 250 ms removes every underrun; first audio ~0.65 s).
 constexpr uint32_t kPrebufferMs = 250;
 constexpr int kFirstFrames = 12;
-// somjeed peaks near 0.28 of full scale; 3.5x is as loud as the owner found clean on the speaker.
+// somjeed peaks near 0.28 of full scale; 3.5x is the loudest without audible clipping on the speaker.
 constexpr float kVoiceGain = 3.5f;
 constexpr int kOutRate = 16000;
 constexpr uint32_t kHoldMinLeadMs = 1500;
 // 16 KB as in the speed spike; internal RAM, held only while a book's voice is loaded.
 constexpr uint32_t kWorkerStack = 16384;
-// Above the loop and render tasks (priority 1, also on core 1): a page repaint takes ~1 s of
-// core 1 and, sharing it equally, starved synthesis into audible gaps. The worker sleeps
-// whenever the ring is full, so the UI still runs.
+// Above the render task (priority 1, also on core 1): a page repaint takes ~1 s of core 1
+// and, sharing it equally, starved synthesis into audible gaps. The worker sleeps whenever
+// the ring is full, so the UI still runs. The loop task is raised above it (below).
 constexpr UBaseType_t kWorkerPriority = 3;
 // The loop task polls the keys and shares core 1 too. Below the worker it went 3 s without
 // running while synthesis kept up (measured), so Power clicks were missed or read as holds.
-// It sleeps at the end of every pass, so above the worker it costs synthesis little.
+// It sleeps at the end of every pass, so above the worker it costs synthesis little; the
+// reader keeps that sleep while the voice is loaded (EpubReaderActivity::skipLoopDelay).
 constexpr UBaseType_t kLoopPriority = kWorkerPriority + 1;
 }  // namespace
 
@@ -88,8 +89,7 @@ VoiceError ReadAloudEngine::load() {
   loopTask = xTaskGetCurrentTaskHandle();
   loopPriority = uxTaskPriorityGet(nullptr);
   vTaskPrioritySet(nullptr, kLoopPriority);
-  LOG_INF("RA", "voice loaded: %u B model, %u B arena", static_cast<unsigned>(size),
-          static_cast<unsigned>(arenaBytes));
+  LOG_INF("RA", "voice loaded: %u B model, %u B arena", static_cast<unsigned>(size), static_cast<unsigned>(arenaBytes));
   return VoiceError::None;
 }
 
@@ -135,16 +135,15 @@ void ReadAloudEngine::restart() {
 void ReadAloudEngine::holdSynthesis(const uint32_t ms) { holdUntil.store(ms ? millis() + ms : 0); }
 
 bool ReadAloudEngine::held() const {
+  if (wantPaused.load()) return true;  // paused: the CPU and the next repaint get core 1
   const uint32_t until = holdUntil.load();
   if (until == 0 || static_cast<int32_t>(until - millis()) <= 0) return false;
   // Never hold the voice into a gap: with less than this queued, synthesis goes on and the
-  // repaint waits instead (holding at sentence starts was audible, owner check).
+  // repaint waits instead (holding at sentence starts was audible).
   return ring->available() >= kHoldMinLeadMs * (kOutRate / 1000);
 }
 
-bool ReadAloudEngine::idle() const {
-  return queued() == 0 && !busy.load() && (!ring || ring->available() == 0);
-}
+bool ReadAloudEngine::idle() const { return queued() == 0 && !busy.load() && (!ring || ring->available() == 0); }
 
 void ReadAloudEngine::workerEntry(void* self) {
   static_cast<ReadAloudEngine*>(self)->workerLoop();
@@ -152,6 +151,12 @@ void ReadAloudEngine::workerEntry(void* self) {
 }
 
 void ReadAloudEngine::applyControls() {
+  // Synthesis needs full speed; the CPU drops to 80 MHz when idle. Paused, it may drop.
+  if (!wantPaused.load() && !fullSpeed) {
+    fullSpeed.emplace();
+  } else if (wantPaused.load() && fullSpeed) {
+    fullSpeed.reset();
+  }
   const uint8_t v = volume.load();
   if (v != appliedVolume) {
     audio.setVolume(v);
@@ -221,18 +226,18 @@ void ReadAloudEngine::workerLoop() {
   audio.stop();
   audio.powerDown();
   playing = false;
+  fullSpeed.reset();
   workerDone.store(true);
 }
 
 void ReadAloudEngine::speak(const Item& item) {
-  HalPowerManager::Lock fullSpeed;  // the CPU drops to 80 MHz when idle; synthesis needs full speed
   currentSentence = item.sentence;
   firstChunk = true;
-  // From silence, build a cushion first: the stream's first steps (8, 16, 32 frames) each
-  // take longer than the audio before them, which the listener hears as stutters.
+  // From silence, build a cushion first: the stream's short first steps each take longer
+  // than the audio before them, which the listener hears as stutters.
   if (ring->available() == 0) ring->hold();
-  const int r = vtts_text_to_ids_ex(item.text.c_str(), reinterpret_cast<vtts_text_ws*>(wsBuf.get()), &textOpts,
-                                    onIds, this);
+  const int r =
+      vtts_text_to_ids_ex(item.text.c_str(), reinterpret_cast<vtts_text_ws*>(wsBuf.get()), &textOpts, onIds, this);
   if (r < 0 && !cancelled()) LOG_ERR("RA", "text to ids failed %d", r);
   if (r > 0 && !cancelled()) writeSilence(kSentenceGapMs);
   ring->release();
@@ -256,7 +261,7 @@ int ReadAloudEngine::onIds(const int32_t* ids, const int n, void* self) {
 
 int ReadAloudEngine::onPcm(const float* pcm, const long n, void* self) {
   auto* e = static_cast<ReadAloudEngine*>(self);
-  // Each step yields at most a few hundred output samples per input block of 64.
+  // 64 input samples give at most 128 output samples for model rates of 8 kHz and up.
   constexpr long kIn = 64;
   for (long off = 0; off < n; off += kIn) {
     const long take = n - off < kIn ? n - off : kIn;

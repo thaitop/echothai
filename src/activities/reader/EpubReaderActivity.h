@@ -122,13 +122,15 @@ class EpubReaderActivity final : public ReaderActivity {
   EpubReaderMenuActivity::MenuAction selectedMenuAction = EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER;
 
 #if CROSSPOINT_READ_ALOUD
-  // Read aloud: created on first use, keeps the voice loaded until the reader closes.
+  // Read aloud: created on first use; the voice stays loaded until Close, sleep or reader exit.
   std::unique_ptr<ReadAloudSession> readAloud;
   // The page the session reads from; any other page shown restarts it there.
   int readAloudSpine = -1;
   int readAloudPage = -1;
   bool readAloudAwaitChapter = false;
+  unsigned long readAloudAwaitSince = 0;
   void startReadAloud();
+  void closeReadAloud();
   // Feeds the session and follows the voice; true when this frame's input was used.
   bool readAloudLoop();
   void readAloudAction(RaBarAction action);
@@ -141,12 +143,22 @@ class EpubReaderActivity final : public ReaderActivity {
   bool readAloudSleep = false;
   unsigned long readAloudBatteryAt = 0;
   int readAloudBatteryY = 0;
+  uint32_t readAloudLoans = 0;  // framebuffer loans when the listening screen was drawn
   void enterListening();
+  void drawListening();
   void exitListening();
   void refreshListeningBattery();
   bool claimsPowerClick() override { return readAloudListening || (readAloud && readAloud->playing()); }
   bool requestsSleep() override { return readAloudSleep; }
 #endif
+  // Screen-off listening: build popups would wake the panel and cover the listening screen.
+  bool screenOff() const {
+#if CROSSPOINT_READ_ALOUD
+    return readAloudListening;
+#else
+    return false;
+#endif
+  }
 
   // Footnote support
   std::vector<FootnoteEntry> currentPageFootnotes;

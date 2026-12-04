@@ -451,7 +451,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 #endif
   uint8_t frontlightOn = 0;
 #if CROSSPOINT_READ_ALOUD
-  uint8_t readAloudVolume = 85;  // owner: 85 is comfortable with the 3.5x voice gain
+  uint8_t readAloudVolume = 85;  // comfortable with the 3.5x voice gain
 #endif
   // Restore the saved on/off state after a normal boot or wake. Brightness and
   // warmth are always remembered even when this is disabled.

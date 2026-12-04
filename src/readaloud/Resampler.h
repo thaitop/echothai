@@ -18,8 +18,8 @@ class Resampler {
 
  private:
   double step;
-  double t = 0;     // next output position, in input samples from in[0]
-  float last = 0;   // in[-1]
+  double t = 0;    // next output position, in input samples from in[0]
+  float last = 0;  // in[-1]
   float gain = 1.0f;
 };
 

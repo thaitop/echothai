@@ -17,7 +17,8 @@ class Section;
 
 // Reads the open chapter aloud from a page: turns its laid-out words into sentences, keeps
 // the engine a few sentences ahead, and tells the reader which page to show and when to
-// move on to the next chapter. The voice stays loaded until unload() (reader exit).
+// move on to the next chapter. The voice stays loaded until unload() (Close, sleep or
+// reader exit).
 // Loop-task methods need the render lock; draw() runs on the render task.
 class ReadAloudSession {
  public:
@@ -25,19 +26,21 @@ class ReadAloudSession {
 
   explicit ReadAloudSession(GfxRenderer& renderer) : renderer(renderer) {}
 
-  // Loads the voice the first time (~0.6 s), then reads from the first word of `page`.
-  VoiceError start(Section& section, int page);
+  // Loads the voice if needed, then reads from the first word of `page`. `play` resumes a
+  // paused voice; otherwise a paused voice stays paused with the first sentence shown.
+  VoiceError start(Section& section, int page, bool play);
   void stop();
   void unload() {
     stop();
     engine.unload();
   }
   bool active() const { return isActive.load(); }
+  bool loaded() const { return engine.loaded(); }
   bool playing() const { return active() && !engine.paused(); }
   void togglePause();
   void pause() { engine.pause(); }
-  // Before asking for a repaint: synthesis leaves core 1 to the render task, which it would
-  // otherwise delay by seconds.
+  // Before asking for a repaint: while 1.5 s of audio is queued, synthesis leaves core 1 to
+  // the render task, which it would otherwise delay by seconds.
   void holdForPaint();
   // Once the page is on the panel (render task), or at once with the screen off: the
   // highlighted sentence starts playing.
@@ -82,8 +85,8 @@ class ReadAloudSession {
   std::atomic<bool> isActive{false};
   Cursor cursor{};
   bool chapterDone = false;
-  std::deque<Spoken> pending;  // prepared, not yet queued
-  std::deque<Spoken> spoken;   // queued and the one being heard
+  std::deque<Spoken> pending;   // prepared, not yet queued
+  std::deque<Spoken> spoken;    // queued and the one being heard
   std::vector<Cursor> history;  // starts of heard sentences, for previous
   uint16_t nextId = 0;
   int32_t shownId = -1;

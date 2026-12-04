@@ -1237,10 +1237,12 @@ void loop() {
     if (!mappedInputManager.powerSleepRequested()) return;
   }
 
+  // An activity that owns short Power clicks (read aloud) leaves only the long hold to sleep.
+  const bool powerClaimed = activityManager.claimsPowerClick();
   if (loopStartTime < allowSleepAt && BoardConfig::isPaperMono()) {
     // The PMIC wake click can arrive after setup. Drop it before it can outlast the sleep guard.
     mappedInputManager.resetPowerButtonInput();
-  } else if (mappedInputManager.powerSleepClick() && !activityManager.claimsPowerClick()) {
+  } else if (mappedInputManager.powerSleepClick() && !powerClaimed) {
     enterDeepSleep();
     return;
   }
@@ -1270,7 +1272,8 @@ void loop() {
                                    SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP &&
                                    gpio.getPowerButtonHeldTime() <= PowerButtonClickInput::MAX_CLICK_HOLD_MS;
 
-  if (!awaitingClickWindow && millis() >= allowSleepAt && mappedInputManager.powerSleepRequested()) {
+  if (!awaitingClickWindow && millis() >= allowSleepAt && mappedInputManager.powerSleepRequested() &&
+      (!powerClaimed || gpio.getPowerButtonHeldTime() > PowerButtonInput::LONG_PRESS_MS)) {
     // If the screenshot combination is potentially being pressed, don't sleep
     if (gpio.isPressed(HalGPIO::BTN_DOWN)) {
       return;
@@ -1301,7 +1304,7 @@ void loop() {
     toggleFrontlight();
   }
   if (mappedInputManager.homeButtonAction() == HomeButtonAction::Refresh ||
-      (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::FORCE_REFRESH &&
+      (SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::FORCE_REFRESH && !powerClaimed &&
        mappedInputManager.wasPowerSingleClick())) {
     LOG_DBG("MAIN", "Manual screen refresh triggered");
     if (!activityManager.handleForcedRefresh()) {

@@ -39,7 +39,8 @@ void splitSentences(const RaWord* words, const size_t n, const size_t from, cons
     if (i > start) {
       const RaWord& prev = words[i - 1];
       const bool brk = endsSentence(prev.text) || words[i].paragraphStart ||
-                       (letters >= kRaMinThaiSpaceLetters && sourceGap(prev, words[i]) && startsThai(words[i].text)) || letters + len > maxLetters;
+                       (letters >= kRaMinThaiSpaceLetters && sourceGap(prev, words[i]) && startsThai(words[i].text)) ||
+                       letters + len > maxLetters;
       if (brk) {
         out.push_back({static_cast<uint16_t>(start), static_cast<uint16_t>(i - 1)});
         start = i;

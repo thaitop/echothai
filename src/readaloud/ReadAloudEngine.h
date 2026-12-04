@@ -3,12 +3,14 @@
 #if CROSSPOINT_READ_ALOUD
 #include <AudioManager.h>
 #include <HalMemory.h>
+#include <HalPowerManager.h>
 
 #include <atomic>
 #include <cstdint>
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "PcmRing.h"
@@ -22,7 +24,8 @@ extern "C" {
 // Speaks queued sentences with the vtts voice on the SD card. The model stays in PSRAM
 // until unload(). A worker task on core 1 (the core with the int8 SIMD unit) turns text into
 // 16 kHz PCM ahead of playback and is the only user of the speaker. Every public method is
-// for the UI task; none blocks for long except load().
+// for the loop task; none blocks for long except load() and unload(). While loaded, the
+// task that called load() runs above the worker, so keys stay responsive.
 class ReadAloudEngine {
  public:
   static constexpr const char* kVoicePath = "/voice/somjeed.vtts";
@@ -31,7 +34,8 @@ class ReadAloudEngine {
 
   ~ReadAloudEngine() { unload(); }
 
-  // Reads and checks the voice, allocates buffers and starts the worker (~2-3 s).
+  // Reads and checks the voice, allocates buffers and starts the worker (~0.6 s; the first
+  // play also brings the speaker up, ~1.3 s more).
   VoiceError load();
   void unload();
   bool loaded() const { return worker != nullptr; }
@@ -52,8 +56,8 @@ class ReadAloudEngine {
   // Nothing queued, nothing being synthesized and nothing left to play.
   bool idle() const;
   void setVolume(uint8_t percent) { volume.store(percent); }
-  // Stops synthesis (not playback) for up to `ms`, or until called with 0: a page repaint
-  // needs core 1, and the ring carries the voice meanwhile.
+  // Stops synthesis (not playback) for up to `ms`, or until called with 0, while at least
+  // 1.5 s of audio is queued: a page repaint needs core 1, and the ring carries the voice.
   void holdSynthesis(uint32_t ms);
 
  private:
@@ -82,7 +86,7 @@ class ReadAloudEngine {
   freeink::AudioManager audio;
   int16_t pcmOut[128];  // resampled block, kept off the worker stack
 
-  void* worker = nullptr;  // TaskHandle_t
+  void* worker = nullptr;    // TaskHandle_t
   void* loopTask = nullptr;  // the task that loaded the voice, raised above the worker
   unsigned loopPriority = 1;
   std::atomic<bool> quit{false}, workerDone{false}, wantPaused{false}, busy{false};
@@ -92,7 +96,8 @@ class ReadAloudEngine {
   std::atomic<uint32_t> holdUntil{0};  // millis(); 0 = not held
   uint8_t appliedVolume = 255;
   bool playing = false;
-  size_t wavPos = 0;  // audio task only: bytes of the endless WAV served so far
+  std::optional<HalPowerManager::Lock> fullSpeed;  // worker only: held while not paused
+  size_t wavPos = 0;                               // audio task only: bytes of the endless WAV served so far
   bool firstChunk = false;
   uint16_t currentSentence = 0;
 

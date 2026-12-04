@@ -130,6 +130,8 @@ count which words are used; no text is included.
 
 ----
 CrossPoint/EchoThai port notes
-The "somjeed" Thai voice used with this runtime was trained on the Som-TTS dataset
-(pythainlp/som_tts_dataset), licensed CC BY 4.0, with additional text read by the
-thai_som Kokoro voice and awslabs/FastThaiG2P (Apache-2.0).
+The "somjeed" Thai voice used with this runtime is derived from the Som-TTS dataset by
+PyThaiNLP (https://huggingface.co/datasets/pythainlp/som_tts_dataset), licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/): the voice model was trained on it, and no
+dataset audio is included. Additional training text was read by the thai_som Kokoro voice
+and phonemized with awslabs/FastThaiG2P (Apache-2.0).

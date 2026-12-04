@@ -33,13 +33,13 @@ void ReadAloudSession::onPainted() {
   if (id >= 0) engine.openSentence(static_cast<uint16_t>(id));
 }
 
-VoiceError ReadAloudSession::start(Section& section, const int page) {
+VoiceError ReadAloudSession::start(Section& section, const int page, const bool play) {
   if (!engine.loaded()) {
     const VoiceError err = engine.load();
     if (err != VoiceError::None) return err;
   }
   engine.setVolume(SETTINGS.readAloudVolume);
-  engine.resume();
+  if (play) engine.resume();
   history.clear();
   seek({static_cast<uint16_t>(std::max(0, std::min(page, static_cast<int>(section.pageCount) - 1))), 0});
   isActive = true;
@@ -125,8 +125,10 @@ ReadAloudSession::Event ReadAloudSession::tick(Section& section, const int shown
     spoken.push_back(std::move(next));
   }
 
-  // Playback stops before each sentence: show it, and onPainted() lets it play.
-  const int32_t waiting = engine.waitingSentence();
+  // Playback stops before each sentence: show it, and onPainted() lets it play. Paused after
+  // a seek, playback never reaches the gate, so the first sentence is shown at once.
+  int32_t waiting = engine.waitingSentence();
+  if (waiting < 0 && engine.paused() && shownId < 0 && !spoken.empty()) waiting = spoken.front().id;
   if (waiting >= 0 && waiting != shownId) {
     const auto it = std::find_if(spoken.begin(), spoken.end(), [&](const Spoken& s) { return s.id == waiting; });
     if (it == spoken.end()) {
@@ -150,7 +152,8 @@ ReadAloudSession::Event ReadAloudSession::tick(Section& section, const int shown
 bool ReadAloudSession::prepare(Section& section) {
   const int count = section.pageCount;
   if (cursor.page >= count) {
-    if (!section.isBuilding()) chapterDone = true;
+    // A partial chapter is extended once the reader's page nears its end.
+    if (!section.isBuilding() && !section.isPartial()) chapterDone = true;
     return false;
   }
   // A sentence may run onto the next page: wait until the build has laid it out.

@@ -455,7 +455,7 @@ bool EpubReaderActivity::buildTickHeapGate() {
 }
 
 void EpubReaderActivity::showBuildPopup(GfxRenderer& renderer, int& pagesUntilFullRefresh) {
-  if (!buildPopupPending || !renderer.hasFrameBuffer()) return;
+  if (!buildPopupPending || !renderer.hasFrameBuffer() || screenOff()) return;
   GUI.drawPopup(renderer, tr(STR_INDEXING));
   pagesUntilFullRefresh = 1;
   buildPopupPending = false;
@@ -481,7 +481,16 @@ bool EpubReaderActivity::backgroundBuildTick() {
   // A build step can lend the framebuffer (image probes), which hands it back white while the
   // panel still shows the page; redraw so nothing is later painted over the blank buffer.
   const uint32_t loansBefore = renderer.frameBufferLoanCount();
+#if CROSSPOINT_READ_ALOUD
+  // The loop runs above the read-aloud worker while the voice is loaded; a build step of
+  // ~0.1 s at that priority would take the core synthesis needs. Build below it instead.
+  const UBaseType_t loopPriority = uxTaskPriorityGet(nullptr);
+  if (loopPriority > 1) vTaskPrioritySet(nullptr, 1);
+#endif
   const bool built = section->buildSomeMore(BACKGROUND_BUILD_PAGES_PER_TICK, &buttonContactClosed);
+#if CROSSPOINT_READ_ALOUD
+  if (loopPriority > 1) vTaskPrioritySet(nullptr, loopPriority);
+#endif
   if (renderer.frameBufferLoanCount() != loansBefore) {
     pageBufferStale = true;
     requestUpdate();
@@ -1765,6 +1774,10 @@ bool EpubReaderActivity::skipLoopDelay() {
   // The main loop holds the render lock while querying this hint. It keeps yielding while a button
   // is down: a press that starts inside a long build step gets its second debounce sample ~5 ms
   // after the step instead of after a 10 ms sleep.
+#if CROSSPOINT_READ_ALOUD
+  // With the voice loaded the loop task runs above the worker: it must sleep between passes.
+  if (readAloud && readAloud->loaded()) return false;
+#endif
   return overlay == Overlay::None && !buildHeapPaused && backgroundBuildWanted();
 }
 
@@ -1899,7 +1912,7 @@ void EpubReaderActivity::renderBook() {
             showPopup = !targetAvailable && ((spineBytes > BUILD_POPUP_BYTE_THRESHOLD && willInflate) ||
                                              target > BUILD_POPUP_PAGE_THRESHOLD);
           }
-          if (showPopup) {
+          if (showPopup && !screenOff()) {
             GUI.drawPopup(renderer, tr(STR_INDEXING));
             pagesUntilFullRefresh = 1;
           }
@@ -2004,7 +2017,7 @@ void EpubReaderActivity::renderBook() {
     showBuildError(tr(STR_BT_BUILD_REFUSED));
     return;
   }
-  if (section->isPartial() && section->currentPage >= static_cast<int>(section->pageCount)) {
+  if (section->isPartial() && section->currentPage >= static_cast<int>(section->pageCount) && !screenOff()) {
     GUI.drawPopup(renderer, tr(STR_INDEXING));
     pagesUntilFullRefresh = 1;
   }
@@ -3598,6 +3611,9 @@ void EpubReaderActivity::restoreSavedPosition() {
 }
 
 void EpubReaderActivity::prepareForSleep() {
+#if CROSSPOINT_READ_ALOUD
+  if (readAloud) readAloud->unload();  // silent, and its internal RAM free for the sleep drain
+#endif
   ReaderActivity::prepareForSleep();
   if (!epub || !KOREADER_STORE.getSyncOnSleep() || !KOREADER_STORE.hasCredentials()) return;
   // Sync On Sleep runs after this activity is gone, so hand over the position now.
@@ -3761,6 +3777,8 @@ CrossPointPosition EpubReaderActivity::getCurrentPosition() const {
 namespace {
 // The listening screen's battery line is redrawn this often, waking the panel briefly.
 constexpr unsigned long kListeningBatteryMs = 5UL * 60 * 1000;
+// After this long without the next chapter loaded, its build failed: reading stops.
+constexpr unsigned long kChapterWaitMs = 15000;
 
 std::string batteryLine() {
   return std::string(tr(STR_BATTERY)) + " " + std::to_string(powerManager.getBatteryPercentage()) + "%";
@@ -3770,6 +3788,17 @@ std::string batteryLine() {
 void EpubReaderActivity::enterListening() {
   RenderLock lock;
   readAloudListening = true;
+#if CROSSPOINT_GRAY_UI
+  // A 16-level frame, kept open while listening so the battery line can be redrawn over it.
+  renderer.beginGrayFrame();
+#endif
+  drawListening();
+  readAloudLightWasOn = Frontlight.present() && Frontlight.isOn();
+  if (readAloudLightWasOn) Frontlight.setOn(false);
+  display.controllerIdle();
+}
+
+void EpubReaderActivity::drawListening() {
   std::unique_ptr<HalFile> file;
   std::unique_ptr<Bitmap> cover;
   if (epub->generateCoverBmp(false)) {
@@ -3790,36 +3819,40 @@ void EpubReaderActivity::enterListening() {
     status += std::string(" · ") + clock;
   }
   const std::string battery = batteryLine();
-#if CROSSPOINT_GRAY_UI
-  // A 16-level frame, kept open while listening so the battery line can be redrawn over it.
-  renderer.beginGrayFrame();
-#endif
-  readAloudBatteryY = drawListeningScreen(renderer, cover.get(), {epub->getTitle().c_str(), detail.c_str(), status.c_str(), battery.c_str()});
+  readAloudBatteryY = drawListeningScreen(renderer, cover.get(),
+                                          {epub->getTitle().c_str(), detail.c_str(), status.c_str(), battery.c_str()});
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
   readAloudBatteryAt = millis();
-  readAloudLightWasOn = Frontlight.present() && Frontlight.isOn();
-  if (readAloudLightWasOn) Frontlight.setOn(false);
-  display.controllerIdle();
+  readAloudLoans = renderer.frameBufferLoanCount();
 }
 
 void EpubReaderActivity::refreshListeningBattery() {
   if (millis() - readAloudBatteryAt < kListeningBatteryMs) return;
   RenderLock lock(RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
-  readAloudBatteryAt = millis();
-  drawListeningBattery(renderer, readAloudBatteryY, batteryLine().c_str());
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  if (renderer.frameBufferLoanCount() != readAloudLoans) {
+    // A chapter build used the framebuffer as scratch: draw the whole screen again.
+#if CROSSPOINT_GRAY_UI
+    renderer.endGrayFrame();
+    renderer.beginGrayFrame();
+#endif
+    drawListening();
+  } else {
+    readAloudBatteryAt = millis();
+    drawListeningBattery(renderer, readAloudBatteryY, batteryLine().c_str());
+    renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  }
   display.controllerIdle();
 }
 
 void EpubReaderActivity::exitListening() {
-  readAloudListening = false;
-#if CROSSPOINT_GRAY_UI
   {
-    RenderLock lock;
+    RenderLock lock;  // a render in progress must not draw the page into the gray frame
+    readAloudListening = false;
+#if CROSSPOINT_GRAY_UI
     renderer.endGrayFrame();
-  }
 #endif
+  }
   readAloud->holdForPaint();
   if (readAloudLightWasOn) Frontlight.setOn(true);
   forcedRefreshPending = true;  // a clean page over the cover
@@ -3834,7 +3867,7 @@ void EpubReaderActivity::startReadAloud() {
   // The listening screen's cover, made now: once the voice is loaded the JPEG decoder's
   // ~52 KB no longer fits in internal RAM (49 KB free, measured). Cached on the SD card.
   epub->generateCoverBmp(false);
-  const VoiceError err = readAloud->start(*section, section->currentPage);
+  const VoiceError err = readAloud->start(*section, section->currentPage, true);
   if (err != VoiceError::None) {
     LOG_ERR("RA", "read aloud failed to start: %d", static_cast<int>(err));
     GUI.drawPopup(renderer, err == VoiceError::Missing ? tr(STR_VOICE_MISSING) : tr(STR_READ_ALOUD_FAILED));
@@ -3847,24 +3880,32 @@ void EpubReaderActivity::startReadAloud() {
 }
 
 bool EpubReaderActivity::handleHomeGesture() {
-  if (readAloudListening) return true;  // only Power and the volume keys work with the screen off
+  if (readAloudListening) return true;  // only Power, Confirm and the volume keys work with the screen off
   if (!readAloud || !readAloud->active()) return false;
+  closeReadAloud();
+  return true;
+}
+
+void EpubReaderActivity::closeReadAloud() {
   {
     RenderLock lock;
-    readAloud->stop();
+    readAloud->unload();  // frees the voice's internal RAM for the book's images
   }
   requestUpdate();
-  return true;
 }
 
 void EpubReaderActivity::readAloudAction(const RaBarAction action) {
   switch (action) {
-    case RaBarAction::Prev:
+    case RaBarAction::Prev: {
+      RenderLock lock;  // the render task draws the sentence this drops
       readAloud->previousSentence();
       break;
-    case RaBarAction::Next:
+    }
+    case RaBarAction::Next: {
+      RenderLock lock;
       readAloud->nextSentence();
       break;
+    }
     case RaBarAction::PlayPause:
       readAloud->togglePause();
       requestUpdate();  // the play/pause icon
@@ -3876,8 +3917,7 @@ void EpubReaderActivity::readAloudAction(const RaBarAction action) {
       readAloud->changeVolume(5);
       break;
     case RaBarAction::Close:
-      readAloud->stop();
-      requestUpdate();
+      closeReadAloud();
       break;
     case RaBarAction::None:
       break;
@@ -3896,22 +3936,31 @@ bool EpubReaderActivity::readAloudLoop() {
     RenderLock lock(RenderLock::Mode::Try);
     if (lock.ownsLock()) {
       if (currentSpineIndex >= epub->getSpineItemsCount()) {
-        readAloud->stop();  // end of book
+        readAloud->unload();  // end of book
         return false;
       }
-      if (section && section->pageCount > 0) {
+      if (readAloudAwaitChapter && !section && millis() - readAloudAwaitSince > kChapterWaitMs) {
+        LOG_ERR("RA", "chapter %d did not load, stopping", currentSpineIndex);
+        readAloud->unload();
+        return false;
+      }
+      if (readAloudAwaitChapter && section && section->pageCount == 0 && !section->isBuilding()) {
+        nextChapter = true;  // nothing to read here
+      } else if (section && section->pageCount > 0) {
         if (readAloudAwaitChapter) {
           readAloudAwaitChapter = false;
           readAloudSpine = currentSpineIndex;
           readAloudPage = section->currentPage;
-          readAloud->start(*section, section->currentPage);
+          readAloud->start(*section, section->currentPage, false);
         } else if (readAloudSpine != currentSpineIndex || readAloudPage != section->currentPage) {
           // The reader moved by itself (swipe, contents, percent, bookmark): read from there.
           readAloudSpine = currentSpineIndex;
           readAloudPage = section->currentPage;
-          readAloud->start(*section, section->currentPage);
-          readAloud->holdForPaint();
-          requestUpdate();
+          readAloud->start(*section, section->currentPage, false);
+          if (readAloud->playing()) {
+            readAloud->holdForPaint();
+            requestUpdate();
+          }  // paused: the tick shows the first sentence with one repaint
         }
         int page = 0;
         switch (readAloud->tick(*section, section->currentPage, page)) {
@@ -3943,18 +3992,28 @@ bool EpubReaderActivity::readAloudLoop() {
     }
   }
   if (nextChapter) {
+    if (readAloudListening && currentSpineIndex + 1 >= epub->getSpineItemsCount()) {
+      RenderLock lock;
+      readAloud->unload();  // the book ended with the screen off: sleep, not the end screen
+      return true;
+    }
     readAloudAwaitChapter = true;
+    readAloudAwaitSince = millis();
     skipPages(1);
     requestUpdate();
   }
 
   if (mappedInput.wasShortPowerReleased()) {
-    if (readAloudListening) {
-      exitListening();
-    } else if (readAloud->playing()) {
-      enterListening();
+    if (readAloudListening || readAloud->playing()) {
+      // The click is ours: no Power action from the settings follows it.
+      mappedInput.resetPowerButtonInput();
+      if (readAloudListening) {
+        exitListening();
+      } else {
+        enterListening();
+      }
+      return true;
     }
-    return true;
   }
   // Volume keys report BTN_UP/BTN_DOWN too, so they go first.
   if (gpio.wasVolumeKeyPressed(true)) {
@@ -3968,7 +4027,8 @@ bool EpubReaderActivity::readAloudLoop() {
   if (readAloudListening) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) readAloud->togglePause();
     refreshListeningBattery();
-    return true;  // everything else waits for the screen
+    backgroundBuildTick();  // the chapter being read may still be laid out
+    return true;            // everything else waits for the screen
   }
   int x = 0, y = 0;
   if (mappedInput.wasScreenTapped(x, y)) {
@@ -3978,12 +4038,19 @@ bool EpubReaderActivity::readAloudLoop() {
       return true;
     }
   }
+  // The keys act on press; their hold and release must not turn the page as well.
   if (mappedInput.wasPressed(MappedInputManager::Button::PageBack)) {
     readAloudAction(RaBarAction::Prev);
     return true;
   }
   if (mappedInput.wasPressed(MappedInputManager::Button::PageForward)) {
     readAloudAction(RaBarAction::Next);
+    return true;
+  }
+  if (mappedInput.isPressed(MappedInputManager::Button::PageBack) ||
+      mappedInput.isPressed(MappedInputManager::Button::PageForward) ||
+      mappedInput.wasReleased(MappedInputManager::Button::PageBack) ||
+      mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
     return true;
   }
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {

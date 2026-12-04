@@ -122,6 +122,9 @@ def build_license(environment: str, repository: str, packages_dir: Path) -> str:
         "FreeType credit",
         "This software is based in part on the work of the FreeType Team.",
     )
+    # Read aloud's voice runtime and the voice's dataset credit.
+    for filename in ("LICENSE", "NOTICE"):
+        text += section(f"vtts/{filename}", (PROJECT_DIR / "lib/Vtts" / filename).read_text())
 
     # Preserve notices that vendored libraries keep in source comments.
     paths = [

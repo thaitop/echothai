@@ -160,3 +160,39 @@ One owner object for a session (model, arena, worker task, audio). Proposed:
 - Owner on hardware: start from mid-page, highlight follows voice, page and chapter turns,
   controls (touch + buttons), screen-off listening for ≥ 10 minutes, wake back to the right
   sentence, end of book, missing voice file, battery drain per hour noted.
+
+## As built (2026-12-04)
+
+The design above changed during implementation and device testing. Where they differ, this
+section describes the shipped behavior.
+
+- **Synthesis:** single core (core 1, PIE SIMD), not the dual-core split. Chunk 128 frames,
+  first steps 12 frames, 250 ms prebuffer, gain 3.5x, default volume 85. The worker runs at
+  priority 3; while the voice is loaded the loop task runs at 4 and always sleeps between
+  passes, so keys stay responsive.
+- **Lookahead:** two sentences queued ahead (at most four).
+- **Highlight before speech:** playback stops at each sentence start (PcmRing gate) until
+  the page with that sentence highlighted is painted, or 3 s pass. A full page repaint is
+  done per sentence; synthesis is held during it only while 1.5 s of audio is queued. The
+  gap between sentences is about 1 s.
+- **English words** in Thai text are skipped, not read.
+- **Paused:** synthesis stops and the CPU may slow down. A page turn or a jump while paused
+  shows the first sentence of the new page and stays paused.
+- **Close** (bar or HOME) unloads the voice, which gives its internal RAM back to the
+  book's images (PNG decoding needs 60 KB); the next start loads it again (~0.6 s). Sleep
+  also unloads it.
+- **Power key:** a short press while reading enters or leaves screen-off listening,
+  whatever the Power settings say; only a hold longer than 400 ms sleeps.
+- **Screen-off listening:** black screen, the whole cover in 16-level gray in a white
+  frame at the top, then title, author · progress, "reading aloud · HH:MM" and battery
+  below it. No fade. The battery line is redrawn every 5 minutes. Power, Confirm
+  (pause/play) and the volume keys work; the chapter build goes on; build popups are not
+  shown. At the end of the book the device sleeps.
+- **Chapter changes:** an empty chapter is skipped; a chapter that does not load within
+  15 s stops reading.
+- **No low-battery path** exists beyond the normal auto-sleep.
+- **Thai strings:** the Thai i18n blob is full (6 bytes left). The read-aloud volume
+  setting has no Thai label, and the listening screen uses symbols, not words, around its
+  values. The next Thai string needs room made first.
+- **Attribution:** `lib/Vtts/NOTICE` (vtts, Apache-2.0; voice derived from Som-TTS,
+  CC BY 4.0) goes into the release LICENSE file through `scripts/build_release_license.py`.

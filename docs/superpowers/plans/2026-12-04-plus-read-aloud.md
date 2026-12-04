@@ -10,6 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-04-plus-read-aloud-design.md`
 
+
+> **As built:** some values and steps below were changed or dropped during implementation
+> (chunk and first-step sizes, default volume, the listening-screen fade and its tests).
+> The spec's "As built" section describes the shipped behavior.
+
 ## Global Constraints
 
 - Worktree `../crosspoint-thai-eink4plus-up`; branch `echothai/read-aloud` from `thai-eink4plus`, **no upstream, never pushed**.

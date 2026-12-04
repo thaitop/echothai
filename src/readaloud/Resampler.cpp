@@ -30,9 +30,9 @@ size_t Resampler::process(const float* in, const size_t n, int16_t* out, const s
 }
 
 void makeStreamWavHeader(uint8_t (&h)[44]) {
-  static const uint8_t base[44] = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ',
-                                   16,  0,   0,   0,   1, 0, 1, 0, 0,   0,   0,   0,   0,   0,   0,   0,
-                                   2,   0,   16,  0,   'd', 'a', 't', 'a', 0, 0, 0, 0};
+  static const uint8_t base[44] = {'R', 'I', 'F', 'F', 0,  0, 0,   0,   'W', 'A', 'V', 'E', 'f', 'm', 't',
+                                   ' ', 16,  0,   0,   0,  1, 0,   1,   0,   0,   0,   0,   0,   0,   0,
+                                   0,   0,   2,   0,   16, 0, 'd', 'a', 't', 'a', 0,   0,   0,   0};
   for (int i = 0; i < 44; i++) h[i] = base[i];
   constexpr uint32_t kData = 0x7FFFFFF0u;  // endless: the stream ends by stop()
   put32(h + 4, 36 + kData);

@@ -56,8 +56,8 @@ class PcmRing {
   std::atomic<size_t> dropTo{0};         // the reader skips to here (set by clear())
   Mark marks[kMaxMarks] = {};
   std::atomic<size_t> marksWritten{0};
-  std::atomic<size_t> marksRead{0};          // written by the reader only
-  std::atomic<size_t> droppedMarks{0};        // markers before this were dropped by clear()
+  std::atomic<size_t> marksRead{0};     // written by the reader only
+  std::atomic<size_t> droppedMarks{0};  // markers before this were dropped by clear()
   std::atomic<int32_t> audible{-1};
   std::atomic<bool> gated{false};
   std::atomic<int32_t> opened{-1}, waiting{-1};
