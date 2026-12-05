@@ -107,7 +107,7 @@ data to this repository.
    under GPLv3, users can rebuild and relink.
 8. **Voice delivery (built 2026-12-04):** the owner chose a download on the flasher page
    (`#voice`), not an on-device download (no flash or Thai-string room for it). The zip
-   `echothai-voice-somjeed.zip` holds `voice/somjeed.vtts` and `voice/LICENSE-somjeed.md`
+   `echothai-voice.zip` holds `voice/somjeed.vtts` and `voice/LICENSE-somjeed.md`
    (a copy of `licenses/somjeed-voice.md`), plus `voice/th_en.bin` (somjeed's
    `corpus/data/th_en.bin`, English words read as Thai) and `voice/LICENSE-th_en.md` (a copy of
    `licenses/th-en-table.md`); users unzip it to the SD root or upload it in the device's file
@@ -117,6 +117,10 @@ data to this repository.
    2517168 bytes, sha256 `59be32f9...`), renamed
    `somjeed.vtts` in the zip. The unpadded `final.vtts` runs slower than real time on the
    Plus (RTF ~1.3). Not uploaded yet: the owner uploads it when ready.
+   The same zip also holds the English voice (owner, 2026-12-05: one zip, it is only a few MB):
+   `voice/vtts-en-nuen-m-v0.11.q8.vtts` and `voice/lex_en.bin` (SHA-256 in
+   `licenses/README.md`), `voice/LICENSE-nu-en.txt` (`licenses/Apache-2.0.txt` followed by
+   `lib/Vtts/NOTICE`) and `voice/LICENSE-en-voice.md` (a copy of `licenses/en-voice.md`).
    A new voice: zip it the same way, `gh release create voice-<N> --prerelease`, and change
    the link in `flasher/index.html`. The missing-voice popup now names the path
    (`STR_VOICE_MISSING`, ships with et-3).
