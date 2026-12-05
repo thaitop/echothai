@@ -338,6 +338,18 @@ bool EpubReaderActivity::loadBook() {
     }
   }
 
+#if CROSSPOINT_READ_ALOUD
+  {
+    HalFile vf;
+    int choice = -1;
+    if (Storage.openFileForRead("ERS", epub->getCachePath() + "/voice.bin", vf)) {
+      uint8_t b;
+      if (vf.read(&b, 1) == 1) choice = b;
+    }
+    voiceChoice = voiceChoiceFromByte(choice);
+  }
+#endif
+
   // Only a book with no saved position starts at the text reference; a reader
   // who paged back into spine 0 stays there.
   if (!progressLoaded && currentSpineIndex == 0) {
@@ -395,10 +407,15 @@ void EpubReaderActivity::openReaderMenu() {
   const ChapterPosition position = chapterPosition();
   const int bookProgressPercent = bookPercentFor(position);
 
+#if CROSSPOINT_READ_ALOUD
+  const uint8_t voiceArg = static_cast<uint8_t>(voiceChoice);
+#else
+  const uint8_t voiceArg = 0;
+#endif
   startActivityForResult(std::make_unique<EpubReaderMenuActivity>(
                              renderer, mappedInput, epub->getTitle(), position.displayPage(), position.totalPages,
                              bookProgressPercent, SETTINGS.orientation, !currentPageFootnotes.empty(),
-                             !cachedBookmarks.empty(), CLIPPINGS.hasClippings(), selectedMenuAction),
+                             !cachedBookmarks.empty(), CLIPPINGS.hasClippings(), voiceArg, selectedMenuAction),
                          [this](const ActivityResult& result) {
                            const auto& menu = std::get<MenuResult>(result.data);
 
@@ -407,6 +424,9 @@ void EpubReaderActivity::openReaderMenu() {
                            }
 
                            toggleAutoPageTurn(menu.pageTurnOption);
+#if CROSSPOINT_READ_ALOUD
+                           setVoiceChoice(voiceChoiceFromByte(menu.voiceChoice));
+#endif
                            if (!result.isCancelled) {
                              onReaderMenuConfirm(static_cast<EpubReaderMenuActivity::MenuAction>(menu.action));
                            }
@@ -3413,6 +3433,10 @@ std::string EpubReaderActivity::moreRowValue(int row) const {
       return (autoTurnOption == 0 || autoTurnOption >= static_cast<int>(std::size(PAGE_TURN_RATES)))
                  ? std::string(tr(STR_STATE_OFF))
                  : std::to_string(PAGE_TURN_RATES[autoTurnOption]);
+#if CROSSPOINT_READ_ALOUD
+    case MA::READ_ALOUD_VOICE:
+      return EpubReaderMenuActivity::voiceChoiceLabel(static_cast<uint8_t>(voiceChoice));
+#endif
     default:
       return "";
   }
@@ -3443,6 +3467,18 @@ void EpubReaderActivity::activateMoreRow(int row) {
       paintOverlayPopup();
       return;
     }
+#if CROSSPOINT_READ_ALOUD
+    case MA::READ_ALOUD_VOICE: {
+      std::vector<std::string> labels;
+      for (int i = 0; i < EpubReaderMenuActivity::kVoiceChoiceCount; i++) {
+        labels.emplace_back(EpubReaderMenuActivity::voiceChoiceLabel(static_cast<uint8_t>(i)));
+      }
+      overlayPopup.show(StrId::STR_READ_ALOUD_VOICE, labels, static_cast<int>(voiceChoice),
+                        [this](int idx) { setVoiceChoice(voiceChoiceFromByte(idx)); });
+      paintOverlayPopup();
+      return;
+    }
+#endif
     case MA::AUTO_PAGE_TURN: {
       std::vector<std::string> labels;
       labels.reserve(std::size(PAGE_TURN_RATES));
@@ -3868,7 +3904,7 @@ void EpubReaderActivity::exitListening() {
   requestUpdate();
 }
 
-void EpubReaderActivity::startReadAloud() {
+void EpubReaderActivity::startReadAloud(const bool play) {
   if (!readAloud) readAloud = std::make_unique<ReadAloudSession>(renderer);
   RenderLock lock;
   if (!section || section->pageCount == 0) return;
@@ -3876,10 +3912,18 @@ void EpubReaderActivity::startReadAloud() {
   // The listening screen's cover, made now: once the voice is loaded the JPEG decoder's
   // ~52 KB no longer fits in internal RAM (49 KB free, measured). Cached on the SD card.
   epub->generateCoverBmp(false);
-  const VoiceError err = readAloud->start(*section, section->currentPage, true);
+  const ReadAloudVoice voice = resolveVoice(voiceChoice, epub->getLanguage());
+  const VoiceError err = readAloud->start(*section, section->currentPage, play, voice);
   if (err != VoiceError::None) {
     LOG_ERR("RA", "read aloud failed to start: %d", static_cast<int>(err));
-    GUI.drawPopup(renderer, err == VoiceError::Missing ? tr(STR_VOICE_MISSING) : tr(STR_READ_ALOUD_FAILED));
+    const VoicePaths paths = voicePaths(voice);
+    if (err == VoiceError::Missing || err == VoiceError::LexMissing) {
+      const std::string text =
+          std::string(tr(STR_VOICE_MISSING)) + " " + (err == VoiceError::Missing ? paths.model : paths.table);
+      GUI.drawPopup(renderer, text.c_str());
+    } else {
+      GUI.drawPopup(renderer, tr(STR_READ_ALOUD_FAILED));
+    }
     delay(1500);
   }
   readAloudSpine = currentSpineIndex;
@@ -3893,6 +3937,22 @@ bool EpubReaderActivity::handleHomeGesture() {
   if (!readAloud || !readAloud->active()) return false;
   closeReadAloud();
   return true;
+}
+
+// Saves the book's voice choice. A session on another voice restarts on its page with the
+// new one, paused like the menu left it (ReadAloudSession::start swaps the voices).
+void EpubReaderActivity::setVoiceChoice(const VoiceChoice choice) {
+  if (choice == voiceChoice) return;
+  voiceChoice = choice;
+  const uint8_t b = static_cast<uint8_t>(choice);
+  ProgressFile::writeAtomic(epub->getCachePath(), "voice.bin", &b, 1);
+  if (!readAloud || !readAloud->active()) return;
+  if (readAloud->voice() == resolveVoice(choice, epub->getLanguage())) return;
+  if (!section) {
+    closeReadAloud();  // the page is being laid out again (orientation changed too): start by hand
+    return;
+  }
+  startReadAloud(readAloud->playing());
 }
 
 void EpubReaderActivity::closeReadAloud() {
@@ -3960,12 +4020,12 @@ bool EpubReaderActivity::readAloudLoop() {
           readAloudAwaitChapter = false;
           readAloudSpine = currentSpineIndex;
           readAloudPage = section->currentPage;
-          readAloud->start(*section, section->currentPage, false);
+          readAloud->start(*section, section->currentPage, false, readAloud->voice());
         } else if (readAloudSpine != currentSpineIndex || readAloudPage != section->currentPage) {
           // The reader moved by itself (swipe, contents, percent, bookmark): read from there.
           readAloudSpine = currentSpineIndex;
           readAloudPage = section->currentPage;
-          readAloud->start(*section, section->currentPage, false);
+          readAloud->start(*section, section->currentPage, false, readAloud->voice());
           if (readAloud->playing()) {
             readAloud->holdForPaint();
             requestUpdate();

@@ -26,9 +26,10 @@ class ReadAloudSession {
 
   explicit ReadAloudSession(GfxRenderer& renderer) : renderer(renderer) {}
 
-  // Loads the voice if needed, then reads from the first word of `page`. `play` resumes a
-  // paused voice; otherwise a paused voice stays paused with the first sentence shown.
-  VoiceError start(Section& section, int page, bool play);
+  // Loads voice `v` if needed (unloading another voice first), then reads from the first
+  // word of `page`. `play` resumes a paused voice; otherwise a paused voice stays paused
+  // with the first sentence shown.
+  VoiceError start(Section& section, int page, bool play, ReadAloudVoice v);
   void stop();
   void unload() {
     stop();
@@ -36,6 +37,7 @@ class ReadAloudSession {
   }
   bool active() const { return isActive.load(); }
   bool loaded() const { return engine.loaded(); }
+  ReadAloudVoice voice() const { return engine.voice(); }
   bool playing() const { return active() && !engine.paused(); }
   void togglePause();
   void pause() { engine.pause(); }

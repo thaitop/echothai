@@ -28,10 +28,10 @@ namespace ProgressFile {
 // repair an already-corrupted progress.bin -- removing the stale file may itself
 // fail at the FAT level, in which case recovery still requires fsck on a host.
 //
-// Returns true only if the new progress.bin is fully in place.
-inline bool writeAtomic(const std::string& cachePath, const uint8_t* data, size_t len) {
-  const std::string finalPath = cachePath + "/progress.bin";
-  const std::string tmpPath = cachePath + "/progress.bin.tmp";
+// Writes <cachePath>/<name> the same way; returns true only if the new file is fully in place.
+inline bool writeAtomic(const std::string& cachePath, const char* name, const uint8_t* data, size_t len) {
+  const std::string finalPath = cachePath + "/" + name;
+  const std::string tmpPath = finalPath + ".tmp";
 
   {
     HalFile f;
@@ -59,6 +59,10 @@ inline bool writeAtomic(const std::string& cachePath, const uint8_t* data, size_
     return false;
   }
   return true;
+}
+
+inline bool writeAtomic(const std::string& cachePath, const uint8_t* data, size_t len) {
+  return writeAtomic(cachePath, "progress.bin", data, len);
 }
 
 }  // namespace ProgressFile

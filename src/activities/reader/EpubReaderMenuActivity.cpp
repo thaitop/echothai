@@ -22,11 +22,13 @@ EpubReaderMenuActivity::EpubReaderMenuActivity(GfxRenderer& renderer, MappedInpu
                                                const std::string& title, const int currentPage, const int totalPages,
                                                const int bookProgressPercent, const uint8_t currentOrientation,
                                                const bool hasFootnotes, const bool hasBookmarks,
-                                               const bool hasClippings, MenuAction& selectedAction)
+                                               const bool hasClippings, const uint8_t currentVoiceChoice,
+                                               MenuAction& selectedAction)
     : UiListActivity("EpubReaderMenu", renderer, mappedInput),
       selectedAction(selectedAction),
       title(title),
       pendingOrientation(currentOrientation),
+      pendingVoiceChoice(currentVoiceChoice),
       currentPage(currentPage),
       totalPages(totalPages),
       bookProgressPercent(bookProgressPercent) {
@@ -70,7 +72,10 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, const 
   items.reserve(MAX_MENU_ITEMS);
   items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
 #if CROSSPOINT_READ_ALOUD
-  if (freeink::AudioManager().present()) items.push_back({MenuAction::READ_ALOUD, StrId::STR_READ_ALOUD});
+  if (freeink::AudioManager().present()) {
+    items.push_back({MenuAction::READ_ALOUD, StrId::STR_READ_ALOUD});
+    items.push_back({MenuAction::READ_ALOUD_VOICE, StrId::STR_READ_ALOUD_VOICE});
+  }
 #endif
   if (hasFootnotes) {
     items.push_back({MenuAction::FOOTNOTES, StrId::STR_FOOTNOTES});
@@ -112,6 +117,16 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, const 
   items.push_back({MenuAction::TEXT_SETTINGS, StrId::STR_TEXT_SETTINGS});
 }
 
+#if CROSSPOINT_READ_ALOUD
+const char* EpubReaderMenuActivity::voiceChoiceLabel(const uint8_t choice) {
+  // Voice names are names, so they are not translated. Auto reuses the clock's "Auto": the
+  // Thai string table is full.
+  static const char* const kNames[kVoiceChoiceCount] = {nullptr, "ส้มจี๊ด", "English"};
+  if (choice == 0 || choice >= kVoiceChoiceCount) return tr(STR_CLOCK_DST_AUTO);
+  return kNames[choice];
+}
+#endif
+
 void EpubReaderMenuActivity::toggleBluetooth() {
   SETTINGS.ble.enabled = SETTINGS.ble.enabled ? 0 : 1;
   if (!SETTINGS.ble.enabled) bleturner::switchOff();
@@ -124,7 +139,7 @@ void EpubReaderMenuActivity::toggleBluetooth() {
 void EpubReaderMenuActivity::closeCancelled() {
   ActivityResult result;
   result.isCancelled = true;
-  result.data = MenuResult{-1, pendingOrientation, selectedPageTurnOption};
+  result.data = MenuResult{-1, pendingOrientation, selectedPageTurnOption, pendingVoiceChoice};
   setResult(std::move(result));
   finish();
 }
@@ -167,6 +182,20 @@ void EpubReaderMenuActivity::activateIndex(const int index) {
     return;
   }
 
+#if CROSSPOINT_READ_ALOUD
+  if (selectedAction == MenuAction::READ_ALOUD_VOICE) {
+    const char* labels[kVoiceChoiceCount];
+    for (int i = 0; i < kVoiceChoiceCount; i++) labels[i] = voiceChoiceLabel(static_cast<uint8_t>(i));
+    optionPopup.show(I18N.get(StrId::STR_READ_ALOUD_VOICE), labels, kVoiceChoiceCount, pendingVoiceChoice,
+                     [this](int idx) {
+                       pendingVoiceChoice = idx;
+                       requestUpdate();
+                     });
+    requestUpdate();
+    return;
+  }
+#endif
+
   if (selectedAction == MenuAction::NIGHT_MODE) {
     SETTINGS.screenInverted = SETTINGS.screenInverted == 0 ? 1 : 0;
     SETTINGS.saveToFile();
@@ -189,7 +218,8 @@ void EpubReaderMenuActivity::activateIndex(const int index) {
     return;
   }
 
-  setResult(MenuResult{static_cast<int>(selectedAction), pendingOrientation, selectedPageTurnOption});
+  setResult(
+      MenuResult{static_cast<int>(selectedAction), pendingOrientation, selectedPageTurnOption, pendingVoiceChoice});
   finish();
 }
 
@@ -240,6 +270,10 @@ void EpubReaderMenuActivity::buildScreen(UiScreen& screen) {
       menuRowItems[i].value = I18N.get(orientationLabels[pendingOrientation]);
     } else if (action == MenuAction::AUTO_PAGE_TURN) {
       menuRowItems[i].value = pageTurnLabels[selectedPageTurnOption];
+#if CROSSPOINT_READ_ALOUD
+    } else if (action == MenuAction::READ_ALOUD_VOICE) {
+      menuRowItems[i].value = voiceChoiceLabel(pendingVoiceChoice);
+#endif
     } else if (action == MenuAction::NIGHT_MODE) {
       GUI.setCheckboxRow(menuRowItems[i], SETTINGS.screenInverted);
     } else if (action == MenuAction::BLUETOOTH) {

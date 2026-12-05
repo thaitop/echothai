@@ -132,8 +132,11 @@ class EpubReaderActivity final : public ReaderActivity {
   int readAloudHighlightSpine = -1;
   int readAloudHighlightPage = -1;
   unsigned long readAloudAwaitSince = 0;
-  void startReadAloud();
+  void startReadAloud(bool play = true);
   void closeReadAloud();
+  void setVoiceChoice(VoiceChoice choice);
+  // The book's read-aloud voice choice, from <cache>/voice.bin (Auto when missing).
+  VoiceChoice voiceChoice = VoiceChoice::Auto;
   // Feeds the session and follows the voice; true when this frame's input was used.
   bool readAloudLoop();
   void readAloudAction(RaBarAction action);

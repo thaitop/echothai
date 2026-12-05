@@ -4,6 +4,7 @@
 #include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -19,7 +20,11 @@ constexpr uint32_t kSentenceGapMs = 250;
 constexpr uint32_t kPrebufferMs = 250;
 constexpr int kFirstFrames = 12;
 // somjeed peaks near 0.28 of full scale; 3.5x is the loudest without audible clipping on the speaker.
-constexpr float kVoiceGain = 3.5f;
+constexpr float kThaiGain = 3.5f;
+// nu-en is ~4x quieter than somjeed with high peaks, so gain alone clips. Its peaks are
+// limited to kLimitCeiling after gain; 11.6x was set by ear on the Plus speaker.
+constexpr float kEnglishGain = 11.6f;
+constexpr float kLimitCeiling = 0.95f;
 constexpr int kOutRate = 16000;
 constexpr uint32_t kHoldMinLeadMs = 1500;
 // 16 KB as in the speed spike; internal RAM, held only while a book's voice is loaded.
@@ -35,11 +40,16 @@ constexpr UBaseType_t kWorkerPriority = 3;
 constexpr UBaseType_t kLoopPriority = kWorkerPriority + 1;
 }  // namespace
 
-VoiceError ReadAloudEngine::load() {
-  if (loaded()) return VoiceError::None;
+VoiceError ReadAloudEngine::load(const ReadAloudVoice v) {
+  if (loaded()) return VoiceError::None;  // ReadAloudSession::start unloads another voice first
+  const uint32_t startMs = millis();
+  const VoicePaths paths = voicePaths(v);
   HalFile f;
-  if (!Storage.openFileForRead("RA", kVoicePath, f)) return VoiceError::Missing;
+  if (!Storage.openFileForRead("RA", paths.model, f)) return VoiceError::Missing;
   const size_t size = f.size();
+  // Free PSRAM can be split after a voice change; the model needs one block.
+  LOG_INF("RA", "PSRAM largest block %u B before loading",
+          static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)));
   blob = HalMemory::allocatePsram(size, 16);
   modelBuf = HalMemory::allocatePsram(sizeof(vtts_model), 16);
   wsBuf = HalMemory::allocatePsram(sizeof(vtts_text_ws), 16);
@@ -56,7 +66,7 @@ VoiceError ReadAloudEngine::load() {
     return VoiceError::ReadFailed;
   }
   model = new (modelBuf.get()) vtts_model{};
-  const VoiceError err = validateVoiceBlob(blob.get(), size, model);
+  const VoiceError err = validateVoiceBlob(blob.get(), size, v, model);
   if (err != VoiceError::None) {
     unload();
     return err;
@@ -70,10 +80,20 @@ VoiceError ReadAloudEngine::load() {
   }
   textOpts = vtts_text_opts{};
   textOpts.lang = lang;
-  loadEnglishTable();
+  if (v == ReadAloudVoice::English) {
+    const VoiceError lexErr = loadLexicon(paths.table);
+    if (lexErr != VoiceError::None) {
+      unload();
+      return lexErr;
+    }
+  } else {
+    loadThaiTable(paths.table);
+  }
+  loadedVoice = v;
   ring.reset(new (std::nothrow) PcmRing(reinterpret_cast<int16_t*>(ringBuf.get()), kRaRingSamples));
   resampler.reset(new (std::nothrow) Resampler(model->sample_rate, kOutRate));
-  if (resampler) resampler->setGain(kVoiceGain);
+  if (resampler) resampler->setGain(v == ReadAloudVoice::English ? kEnglishGain : kThaiGain);
+  if (v == ReadAloudVoice::English) limiter.emplace(model->sample_rate, kLimitCeiling / kEnglishGain);
   if (ring) ring->setGated(true);
   if (!ring || !resampler) {
     unload();
@@ -90,14 +110,16 @@ VoiceError ReadAloudEngine::load() {
   loopTask = xTaskGetCurrentTaskHandle();
   loopPriority = uxTaskPriorityGet(nullptr);
   vTaskPrioritySet(nullptr, kLoopPriority);
-  LOG_INF("RA", "voice loaded: %u B model, %u B arena", static_cast<unsigned>(size), static_cast<unsigned>(arenaBytes));
+  LOG_INF("RA", "voice loaded in %u ms: %u B model, %u B arena, %u B PSRAM free",
+          static_cast<unsigned>(millis() - startMs), static_cast<unsigned>(size), static_cast<unsigned>(arenaBytes),
+          static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
   return VoiceError::None;
 }
 
 // ~177 KB of PSRAM while the voice is loaded. A missing or damaged table only turns English off.
-void ReadAloudEngine::loadEnglishTable() {
+void ReadAloudEngine::loadThaiTable(const char* path) {
   HalFile f;
-  if (!Storage.openFileForRead("RA", kEnglishPath, f)) return;
+  if (!Storage.openFileForRead("RA", path, f)) return;
   const size_t size = f.size();
   // A wrong file at this path must not take megabytes of PSRAM and load time.
   if (size <= kMaxEnglishBytes) thEnBuf = HalMemory::allocatePsram(size, 16);
@@ -106,14 +128,43 @@ void ReadAloudEngine::loadEnglishTable() {
   f.close();
   if (!ok) {
     thEnBuf.reset();
-    LOG_ERR("RA", "English table not loaded: %s, %u B", kEnglishPath, static_cast<unsigned>(size));
+    LOG_ERR("RA", "English table not loaded: %s, %u B", path, static_cast<unsigned>(size));
     return;
   }
   textOpts.th_en = &thEn;
 }
 
+// 1.86 MB of PSRAM while the English voice is loaded. Without it English words are not
+// pronounced, so the voice does not start.
+VoiceError ReadAloudEngine::loadLexicon(const char* path) {
+  HalFile f;
+  if (!Storage.openFileForRead("RA", path, f)) return VoiceError::LexMissing;
+  const size_t size = f.size();
+  if (size > kMaxLexBytes) {
+    LOG_ERR("RA", "English lexicon too large: %s, %u B", path, static_cast<unsigned>(size));
+    return VoiceError::BadModel;
+  }
+  // The lexicon struct (~1 KB) goes to PSRAM too: internal RAM is short while a voice is loaded.
+  lexBuf = HalMemory::allocatePsram(size, 16);
+  lexStructBuf = HalMemory::allocatePsram(sizeof(vtts_lex), 16);
+  if (!lexBuf || !lexStructBuf) {
+    LOG_ERR("RA", "no PSRAM for the English lexicon: %u B", static_cast<unsigned>(size));
+    return VoiceError::NoMemory;
+  }
+  auto* lex = new (lexStructBuf.get()) vtts_lex{};
+  if (f.read(lexBuf.get(), size) != static_cast<int>(size) ||
+      vtts_lex_init(lex, static_cast<const uint8_t*>(lexBuf.get()), size) != 0) {
+    LOG_ERR("RA", "English lexicon not loaded: %s, %u B", path, static_cast<unsigned>(size));
+    return VoiceError::BadModel;
+  }
+  textOpts.lex = lex;
+  return VoiceError::None;
+}
+
 void ReadAloudEngine::unload() {
   if (worker) {
+    LOG_INF("RA", "worker stack never used: %u B",
+            static_cast<unsigned>(uxTaskGetStackHighWaterMark(static_cast<TaskHandle_t>(worker))));
     quit.store(true);
     while (!workerDone.load()) vTaskDelay(pdMS_TO_TICKS(5));
     worker = nullptr;
@@ -125,6 +176,7 @@ void ReadAloudEngine::unload() {
   }
   ring.reset();
   resampler.reset();
+  limiter.reset();
   model = nullptr;
   arenaBuf.reset();
   ringBuf.reset();
@@ -133,6 +185,9 @@ void ReadAloudEngine::unload() {
   blob.reset();
   textOpts.th_en = nullptr;
   thEnBuf.reset();
+  textOpts.lex = nullptr;
+  lexBuf.reset();
+  lexStructBuf.reset();
 }
 
 bool ReadAloudEngine::enqueue(const uint16_t sentence, const std::string& text) {
@@ -236,6 +291,7 @@ void ReadAloudEngine::workerLoop() {
       // Only this task writes the ring, so dropping its contents cannot race a write.
       ring->clear();
       resampler->reset();
+      if (limiter) limiter->reset();
     }
     if (!have) {
       vTaskDelay(pdMS_TO_TICKS(10));
@@ -282,11 +338,14 @@ int ReadAloudEngine::onIds(const int32_t* ids, const int n, void* self) {
 
 int ReadAloudEngine::onPcm(const float* pcm, const long n, void* self) {
   auto* e = static_cast<ReadAloudEngine*>(self);
-  // 64 input samples give at most 128 output samples for model rates of 8 kHz and up.
-  constexpr long kIn = 64;
-  for (long off = 0; off < n; off += kIn) {
-    const long take = n - off < kIn ? n - off : kIn;
-    const size_t out = e->resampler->process(pcm + off, static_cast<size_t>(take), e->pcmOut, 128);
+  for (long off = 0; off < n; off += kPcmBlock) {
+    const long take = n - off < kPcmBlock ? n - off : kPcmBlock;
+    const float* block = pcm + off;
+    if (e->limiter) {
+      e->limiter->process(pcm, n, off, take, e->limited);
+      block = e->limited;
+    }
+    const size_t out = e->resampler->process(block, static_cast<size_t>(take), e->pcmOut, kPcmOutBlock);
     if (!e->waitForRoom(out)) return 1;
     e->ring->write(e->pcmOut, out);
     if (e->ring->heldSamples() >= kPrebufferMs * (kOutRate / 1000)) e->ring->release();
@@ -306,7 +365,7 @@ bool ReadAloudEngine::waitForRoom(const size_t samples) {
 void ReadAloudEngine::writeSilence(const uint32_t ms) {
   for (int16_t& s : pcmOut) s = 0;
   for (size_t left = kOutRate * ms / 1000; left > 0;) {
-    const size_t k = left < 128 ? left : 128;
+    const size_t k = left < kPcmOutBlock ? left : kPcmOutBlock;
     if (!waitForRoom(k)) return;
     ring->write(pcmOut, k);
     left -= k;

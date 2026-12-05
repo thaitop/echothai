@@ -1,9 +1,11 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstring>
 #include <vector>
 
 #include "src/readaloud/PcmRing.h"
+#include "src/readaloud/PeakLimiter.h"
 #include "src/readaloud/Resampler.h"
 
 namespace {
@@ -228,6 +230,62 @@ TEST(Resampler, GainNeverWrapsPastFullScale) {
   ASSERT_GE(rs.process(in, 3, out, 3), 2u);
   EXPECT_EQ(out[0], 32767);
   EXPECT_EQ(out[1], -32768);
+}
+
+// 22050 Hz: 2 ms lookahead = 44 samples.
+TEST(PeakLimiter, QuietSignalPassesUnchanged) {
+  PeakLimiter lim(22050, 0.25f);
+  std::vector<float> in(200, 0.1f), out(200);
+  lim.process(in.data(), 200, 0, 200, out.data());
+  for (float v : out) EXPECT_FLOAT_EQ(v, 0.1f);
+}
+
+TEST(PeakLimiter, NeverExceedsThreshold) {
+  PeakLimiter lim(22050, 0.082f);
+  std::vector<float> in(2000), out(2000);
+  for (size_t i = 0; i < in.size(); i++) in[i] = (i % 97 == 0) ? 0.3f : 0.01f * static_cast<float>(i % 7);
+  lim.process(in.data(), 2000, 0, 2000, out.data());
+  for (float v : out) EXPECT_LE(std::fabs(v), 0.082f + 1e-6f);
+}
+
+TEST(PeakLimiter, ReducesBeforeThePeak) {
+  PeakLimiter lim(22050, 0.095f);
+  std::vector<float> in(300, 0.05f), out(300);
+  in[100] = 0.5f;
+  lim.process(in.data(), 300, 0, 300, out.data());
+  EXPECT_NEAR(out[100], 0.095f, 1e-5f);
+  EXPECT_LT(out[99], 0.05f);        // already turned down inside the lookahead
+  EXPECT_FLOAT_EQ(out[50], 0.05f);  // more than 44 samples before: untouched
+}
+
+TEST(PeakLimiter, RecoversAfterThePeak) {
+  PeakLimiter lim(22050, 0.095f);
+  std::vector<float> in(6000, 0.05f), out(6000);
+  in[100] = 0.5f;
+  lim.process(in.data(), 6000, 0, 6000, out.data());
+  EXPECT_LT(out[101], out[1000]);
+  EXPECT_GT(out[5999], 0.049f);  // ~270 ms later: back near full level
+}
+
+TEST(PeakLimiter, BlocksOfOneChunkMatchOneCall) {
+  PeakLimiter whole(22050, 0.095f), blocks(22050, 0.095f);
+  std::vector<float> in(512, 0.05f), a(512), b(512);
+  in[70] = 0.5f;  // in the second 64-sample block, within lookahead of the first
+  whole.process(in.data(), 512, 0, 512, a.data());
+  for (long off = 0; off < 512; off += 64) blocks.process(in.data(), 512, off, 64, b.data() + off);
+  for (size_t i = 0; i < a.size(); i++) EXPECT_FLOAT_EQ(a[i], b[i]) << i;
+}
+
+TEST(PeakLimiter, StateCarriesAcrossChunksUntilReset) {
+  PeakLimiter lim(22050, 0.095f);
+  std::vector<float> peak(10, 0.05f), quiet(10, 0.05f), out(10);
+  peak[9] = 0.5f;
+  lim.process(peak.data(), 10, 0, 10, out.data());
+  lim.process(quiet.data(), 10, 0, 10, out.data());
+  EXPECT_LT(out[0], 0.05f);  // still recovering from the last chunk's peak
+  lim.reset();
+  lim.process(quiet.data(), 10, 0, 10, out.data());
+  EXPECT_FLOAT_EQ(out[0], 0.05f);
 }
 
 TEST(StreamWav, HeaderIs16kMono16Bit) {

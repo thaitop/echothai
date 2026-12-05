@@ -21,6 +21,7 @@ struct MenuResult {
   int action = -1;
   uint8_t orientation = 0;
   uint8_t pageTurnOption = 0;
+  uint8_t voiceChoice = 0;  // VoiceChoice of the read-aloud voice
 };
 
 struct ChapterResult {

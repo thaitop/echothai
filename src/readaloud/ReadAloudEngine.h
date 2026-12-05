@@ -14,6 +14,7 @@
 #include <string>
 
 #include "PcmRing.h"
+#include "PeakLimiter.h"
 #include "Resampler.h"
 #include "VoiceFile.h"
 
@@ -28,20 +29,21 @@ extern "C" {
 // task that called load() runs above the worker, so keys stay responsive.
 class ReadAloudEngine {
  public:
-  static constexpr const char* kVoicePath = "/voice/somjeed.vtts";
-  // Optional: reads English words in Thai text as Thai; without it they are skipped.
-  static constexpr const char* kEnglishPath = "/voice/th_en.bin";
+  // Thai: the optional TH-EN table reads English words as Thai; without it they are skipped.
   static constexpr size_t kMaxEnglishBytes = 1024 * 1024;  // the table is ~177 KB
+  // English: the required lexicon (lex_en.bin is 1.86 MB).
+  static constexpr size_t kMaxLexBytes = 4 * 1024 * 1024;
   // Sentences waiting for synthesis; the session keeps this many ahead.
   static constexpr size_t kMaxQueued = 4;
 
   ~ReadAloudEngine() { unload(); }
 
-  // Reads and checks the voice, allocates buffers and starts the worker (~0.6 s; the first
-  // play also brings the speaker up, ~1.3 s more).
-  VoiceError load();
+  // Reads and checks the voice and its table, allocates buffers and starts the worker
+  // (~0.6 s; the first play also brings the speaker up, ~1.3 s more).
+  VoiceError load(ReadAloudVoice v);
   void unload();
   bool loaded() const { return worker != nullptr; }
+  ReadAloudVoice voice() const { return loadedVoice; }
 
   // Queues a sentence; false when kMaxQueued are already waiting. Playback stops before
   // each sentence: waitingSentence() names it until openSentence() lets it play.
@@ -79,17 +81,24 @@ class ReadAloudEngine {
   static int onIds(const int32_t* ids, int n, void* self);
   static int onPcm(const float* pcm, long n, void* self);
   void writeSilence(uint32_t ms);
-  void loadEnglishTable();
+  void loadThaiTable(const char* path);
+  VoiceError loadLexicon(const char* path);
 
-  HalMemory::PsramBuffer blob, arenaBuf, ringBuf, wsBuf, modelBuf, thEnBuf;
+  HalMemory::PsramBuffer blob, arenaBuf, ringBuf, wsBuf, modelBuf, thEnBuf, lexBuf, lexStructBuf;
   vtts_th_en thEn{};  // points into thEnBuf
+  ReadAloudVoice loadedVoice = ReadAloudVoice::Thai;
   size_t arenaBytes = 0;
   vtts_model* model = nullptr;  // in modelBuf: the tensor table is ~9 KB
   vtts_text_opts textOpts{};
   std::unique_ptr<PcmRing> ring;
   std::unique_ptr<Resampler> resampler;
   freeink::AudioManager audio;
-  int16_t pcmOut[128];  // resampled block, kept off the worker stack
+  // 64 input samples give at most 128 output samples for model rates of 8 kHz and up.
+  static constexpr long kPcmBlock = 64;
+  static constexpr size_t kPcmOutBlock = 128;
+  int16_t pcmOut[kPcmOutBlock];        // resampled block, kept off the worker stack
+  std::optional<PeakLimiter> limiter;  // English only: its peaks are far above its level
+  float limited[kPcmBlock];            // one limited input block, kept off the worker stack
 
   void* worker = nullptr;    // TaskHandle_t
   void* loopTask = nullptr;  // the task that loaded the voice, raised above the worker

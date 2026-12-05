@@ -52,6 +52,8 @@ The `scripts/` directory contains CrossPoint's changes to those dependencies.
 | vtts (read aloud runtime) | Apache-2.0, `lib/Vtts/LICENSE` and `lib/Vtts/NOTICE`. |
 | Voice file `somjeed.vtts` | Not part of the firmware. Distributed separately under CC BY-NC-ND 4.0: `somjeed-voice.md`. |
 | English words table `th_en.bin` (also `test/vtts_thai_frontend/th_en.bin`) | Not part of the firmware. Distributed with the voice under CC BY 4.0, with the CMUdict BSD-2 notice: `th-en-table.md`. |
+| English voice `vtts-en-nuen-m-v0.11.q8.vtts` | Not part of the firmware. vtts v0.11.0 voice nu-en by tuanpmt, Apache-2.0 (`Apache-2.0.txt`, notice in `lib/Vtts/NOTICE`). SHA-256 `8aac3fd8d8341a54cac2202ca1ca1809a6c1ab0b9d0cdf3cc1c9f347027cb490`. |
+| English lexicon `lex_en.bin` | Not part of the firmware. Built by vtts from the CMU Pronouncing Dictionary, BSD-2-Clause (notice in `th-en-table.md`). SHA-256 `334d4ddddea0032d39f75346fb455f1a960f23725561d2bd8e1b29c39ac25c2a`. |
 
 The release file includes the notices from the installed dependency versions.
 Keep original notices when you update or copy third-party code.

@@ -33,9 +33,13 @@ void ReadAloudSession::onPainted() {
   if (id >= 0) engine.openSentence(static_cast<uint16_t>(id));
 }
 
-VoiceError ReadAloudSession::start(Section& section, const int page, const bool play) {
+VoiceError ReadAloudSession::start(Section& section, const int page, const bool play, const ReadAloudVoice v) {
+  if (engine.loaded() && engine.voice() != v) {
+    stop();
+    engine.unload();  // two voices do not fit in PSRAM together
+  }
   if (!engine.loaded()) {
-    const VoiceError err = engine.load();
+    const VoiceError err = engine.load(v);
     if (err != VoiceError::None) return err;
   }
   engine.setVolume(SETTINGS.readAloudVolume);
