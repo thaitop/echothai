@@ -326,7 +326,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Metalio E-Ink4-Plus side shortcut key (BOOT). Tap stays Confirm, as before it was configurable.
   uint8_t shortcutButtonTapAction = static_cast<uint8_t>(HomeButtonAction::Confirm);
   uint8_t shortcutButtonDoubleTapAction = static_cast<uint8_t>(HomeButtonAction::Ignore);
-  uint8_t shortcutButtonLongPressAction = static_cast<uint8_t>(HomeButtonAction::Ignore);
+  uint8_t shortcutButtonLongPressAction = static_cast<uint8_t>(HomeButtonAction::ReadAloud);
   // EPUB reading orientation settings
   // 0 = portrait (default), 1 = landscape clockwise, 2 = inverted, 3 = landscape counter-clockwise
   uint8_t orientation = PORTRAIT;

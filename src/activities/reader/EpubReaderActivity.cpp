@@ -947,6 +947,7 @@ void EpubReaderActivity::loop() {
     case HomeButtonAction::Dictionary:
     case HomeButtonAction::Footnotes:
     case HomeButtonAction::CreateClipping:
+    case HomeButtonAction::ReadAloud:
       automaticPageTurnActive = false;
       break;
     default:
@@ -1054,6 +1055,12 @@ void EpubReaderActivity::loop() {
       case HomeButtonAction::CreateClipping:
         startClipSelection();
         return;
+#if CROSSPOINT_READ_ALOUD
+      case HomeButtonAction::ReadAloud:
+        // A running session owns its keys in readAloudLoop(); only start one here.
+        if (!readAloud || !readAloud->active()) startReadAloud();
+        return;
+#endif
       case HomeButtonAction::ReaderMenu:
         if (usesToolbarMenu() && section)
           openOverlay(Overlay::Toolbar);
