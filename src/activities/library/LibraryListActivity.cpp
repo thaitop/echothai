@@ -1054,7 +1054,9 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
     constexpr int16_t BADGE_PAD_Y = 3;
     const int16_t lineH = target.lineHeight(smallStyle.font);
     const int16_t badgeH = static_cast<int16_t>(lineH + 2 * BADGE_PAD_Y);
-    const int16_t textW = target.measureText(smallStyle.font, item.subtitle, smallStyle).width;
+    fui::TextStyle badgeStyle = smallStyle;
+    badgeStyle.bold = true;
+    const int16_t textW = target.measureText(badgeStyle.font, item.subtitle, badgeStyle).width;
     const int16_t maxW = text.width;
     const int16_t badgeW = static_cast<int16_t>(std::min<int>(textW + 2 * BADGE_PAD_X, maxW));
     const bool selectedRow = style.background.kind != fui::PaintKind::None;
@@ -1066,7 +1068,7 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
     target.stroke(badge, style.foreground, 1, radius);
     target.text(fui::Rect{static_cast<int16_t>(text.x + BADGE_PAD_X), static_cast<int16_t>(y + BADGE_PAD_Y),
                           static_cast<int16_t>(badgeW - 2 * BADGE_PAD_X), lineH},
-                item.subtitle, smallStyle);
+                item.subtitle, badgeStyle);
   }
 
   // Progress label above a bar, pinned to the bottom of the cover.
