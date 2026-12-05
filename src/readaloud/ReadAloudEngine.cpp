@@ -330,8 +330,8 @@ int ReadAloudEngine::onIds(const int32_t* ids, const int n, void* self) {
   } else {
     e->writeSilence(VTTS_CHUNK_GAP_MS);
   }
-  const long got = vtts_synthesize_stream_ex(e->model, ids, n, 1.0f, kFirstFrames, kChunkFrames, onPcm, e,
-                                             e->arenaBuf.get(), e->arenaBytes);
+  const long got = vtts_synthesize_stream_ex(e->model, ids, n, e->lengthScale.load(), kFirstFrames, kChunkFrames, onPcm,
+                                             e, e->arenaBuf.get(), e->arenaBytes);
   if (got < 0 && !e->cancelled()) LOG_ERR("RA", "synthesis failed %ld", got);
   return e->cancelled() ? 1 : 0;
 }

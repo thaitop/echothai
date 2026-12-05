@@ -1,0 +1,11 @@
+# Regenerate from the repository root with:
+#   python3 freeink-sdk/libs/assets/Icons/tools/gen_icons.py \
+#     --manifest src/components/icons/readAloudIcons.manifest \
+#     --svgdir freeink-sdk/libs/assets/Icons/lucide/icons \
+#     --sizes 48 --out src/components/icons/readAloudIcons.h
+ra-play = play
+ra-pause = pause
+ra-voice = settings
+ra-close = x
+ra-slow = snail
+ra-fast = rabbit

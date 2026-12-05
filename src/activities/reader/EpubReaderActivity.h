@@ -140,6 +140,17 @@ class EpubReaderActivity final : public ReaderActivity {
   // Feeds the session and follows the voice; true when this frame's input was used.
   bool readAloudLoop();
   void readAloudAction(RaBarAction action);
+  // Voice or Speed dialog over the page; audio pauses until it closes.
+  void openReadAloudDialog(RaBarAction which);
+  // Closes the read-aloud dialog without choosing, when the session ends under it.
+  void dropReadAloudDialog();
+  // Whether overlayPopup is a read-aloud dialog, and what happens when it closes.
+  enum class RaDialog : uint8_t { None, ResumeAfter, StayPaused };
+  std::atomic<RaDialog> raDialog{RaDialog::None};  // read by the render task
+  std::atomic<bool> raSpeedPanel{false};           // the dialog is the Speed panel, not overlayPopup
+  // True when this frame's input closed the Speed panel.
+  bool speedPanelInput();
+  void showVoicePicker();
   bool preventAutoSleep() override { return readAloud && readAloud->playing(); }
   bool handleHomeGesture() override;
   // Screen-off listening: the cover is shown, the panel and light are off, the voice goes on.

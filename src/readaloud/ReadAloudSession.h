@@ -41,6 +41,7 @@ class ReadAloudSession {
   bool playing() const { return active() && !engine.paused(); }
   void togglePause();
   void pause() { engine.pause(); }
+  void resume() { engine.resume(); }
   // Before asking for a repaint: while 1.5 s of audio is queued, synthesis leaves core 1 to
   // the render task, which it would otherwise delay by seconds.
   void holdForPaint();
@@ -50,6 +51,9 @@ class ReadAloudSession {
   void nextSentence();
   void previousSentence();
   void changeVolume(int delta);
+  // Speed index into ReadAloudBar's table, saved in settings; restarts the shown sentence.
+  void setSpeed(uint8_t index);
+  uint8_t speed() const;
 
   // Feeds the engine and follows the voice. ShowPage: show `page`, then repaint.
   Event tick(Section& section, int shownPage, int& page);
@@ -57,8 +61,11 @@ class ReadAloudSession {
   // Render task: the spoken sentence's highlight under the text of `page`.
   void drawHighlight(int page, int marginLeft, int marginTop) const;
   // Render task: the control bar over the page; at the top when the sentence is under it.
-  void drawControls(int page, int marginLeft, int marginTop);
+  // `speedPanel`: the Speed panel is open over the page.
+  void drawControls(int page, int marginLeft, int marginTop, bool speedPanel);
   RaBarAction hitControls(int x, int y) const;
+  // A chip index, kRaHitNone or kRaHitOutside (ReadAloudBar.h).
+  int hitSpeedPanel(int x, int y) const;
 
  private:
   // A place to start reading: a page and how many of its words were already read.
@@ -81,6 +88,7 @@ class ReadAloudSession {
                     std::vector<std::unique_ptr<class Page>>& keep) const;
   const Spoken* shown() const;
   RaBarLayout layoutFor(bool atTop) const;
+  RaSpeedLayout speedLayout() const;
 
   GfxRenderer& renderer;
   ReadAloudEngine engine;

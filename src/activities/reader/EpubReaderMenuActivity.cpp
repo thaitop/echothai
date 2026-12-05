@@ -120,8 +120,8 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, const 
 #if CROSSPOINT_READ_ALOUD
 const char* EpubReaderMenuActivity::voiceChoiceLabel(const uint8_t choice) {
   // Voice names are names, so they are not translated. Auto reuses the clock's "Auto": the
-  // Thai string table is full.
-  static const char* const kNames[kVoiceChoiceCount] = {nullptr, "ส้มจี๊ด", "English"};
+  // Thai string table is full. The "(Thai)" suffix is fixed English on purpose.
+  static const char* const kNames[kVoiceChoiceCount] = {nullptr, "ส้มจี๊ด (Thai)", "English"};
   if (choice == 0 || choice >= kVoiceChoiceCount) return tr(STR_CLOCK_DST_AUTO);
   return kNames[choice];
 }

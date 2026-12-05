@@ -2308,7 +2308,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   // An image page leaves the next render a HALF base; a highlight moving on the
   // same image page would then flash on every sentence.
   const bool cleanImageBasePending = manualRefreshPending || (pagesUntilFullRefresh <= 1 && !highlightRedraw);
+#if CROSSPOINT_READ_ALOUD
+  // The read-aloud dialog is drawn in B/W only: gray text planes would show through it.
+  const bool needsTextGrayscale = SETTINGS.textAntiAliasing && raDialog == RaDialog::None;
+#else
   const bool needsTextGrayscale = SETTINGS.textAntiAliasing;
+#endif
   const bool needsAnyGrayscale = needsTextGrayscale || pageHasImages;
   const bool absoluteImageGrayscale =
       pageHasImages && !gpio.deviceIsX3() &&
@@ -2352,7 +2357,10 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
   renderStatusBar();
 #if CROSSPOINT_READ_ALOUD
-  if (readAloud && section) readAloud->drawControls(section->currentPage, orientedMarginLeft, orientedMarginTop);
+  if (readAloud && section) {
+    readAloud->drawControls(section->currentPage, orientedMarginLeft, orientedMarginTop, raSpeedPanel);
+  }
+  if (raDialog != RaDialog::None && !raSpeedPanel) overlayPopup.render(renderer);
 #endif
   const auto tBwRender = millis();
 
@@ -3469,12 +3477,7 @@ void EpubReaderActivity::activateMoreRow(int row) {
     }
 #if CROSSPOINT_READ_ALOUD
     case MA::READ_ALOUD_VOICE: {
-      std::vector<std::string> labels;
-      for (int i = 0; i < EpubReaderMenuActivity::kVoiceChoiceCount; i++) {
-        labels.emplace_back(EpubReaderMenuActivity::voiceChoiceLabel(static_cast<uint8_t>(i)));
-      }
-      overlayPopup.show(StrId::STR_READ_ALOUD_VOICE, labels, static_cast<int>(voiceChoice),
-                        [this](int idx) { setVoiceChoice(voiceChoiceFromByte(idx)); });
+      showVoicePicker();
       paintOverlayPopup();
       return;
     }
@@ -3956,6 +3959,7 @@ void EpubReaderActivity::setVoiceChoice(const VoiceChoice choice) {
 }
 
 void EpubReaderActivity::closeReadAloud() {
+  dropReadAloudDialog();
   {
     RenderLock lock;
     readAloud->unload();  // frees the voice's internal RAM for the book's images
@@ -3979,11 +3983,9 @@ void EpubReaderActivity::readAloudAction(const RaBarAction action) {
       readAloud->togglePause();
       requestUpdate();  // the play/pause icon
       break;
-    case RaBarAction::VolDown:
-      readAloud->changeVolume(-5);
-      break;
-    case RaBarAction::VolUp:
-      readAloud->changeVolume(5);
+    case RaBarAction::Voice:
+    case RaBarAction::Speed:
+      openReadAloudDialog(action);
       break;
     case RaBarAction::Close:
       closeReadAloud();
@@ -3993,12 +3995,59 @@ void EpubReaderActivity::readAloudAction(const RaBarAction action) {
   }
 }
 
+void EpubReaderActivity::showVoicePicker() {
+  std::vector<std::string> labels;
+  for (int i = 0; i < EpubReaderMenuActivity::kVoiceChoiceCount; i++) {
+    labels.emplace_back(EpubReaderMenuActivity::voiceChoiceLabel(static_cast<uint8_t>(i)));
+  }
+  overlayPopup.show(StrId::STR_READ_ALOUD_VOICE, std::move(labels), static_cast<int>(voiceChoice),
+                    [this](int idx) { setVoiceChoice(voiceChoiceFromByte(idx)); });
+}
+
+void EpubReaderActivity::dropReadAloudDialog() {
+  if (raDialog == RaDialog::None) return;
+  raDialog = RaDialog::None;
+  raSpeedPanel = false;
+  overlayPopup.dismiss();
+}
+
+bool EpubReaderActivity::speedPanelInput() {
+  int x = 0, y = 0;
+  if (mappedInput.wasScreenTapped(x, y)) {
+    const int hit = readAloud->hitSpeedPanel(x, y);
+    if (hit == kRaHitNone) return false;
+    if (hit >= 0) {
+      RenderLock lock;  // the render task draws the sentence this restarts
+      readAloud->setSpeed(static_cast<uint8_t>(hit));
+    }
+  } else if (!mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    return false;
+  }
+  raSpeedPanel = false;
+  return true;
+}
+
+void EpubReaderActivity::openReadAloudDialog(const RaBarAction which) {
+  // Paused first, so synthesis does not fight the dialog's repaints.
+  raDialog = readAloud->playing() ? RaDialog::ResumeAfter : RaDialog::StayPaused;
+  readAloud->pause();
+  if (which == RaBarAction::Voice) {
+    showVoicePicker();
+  } else {
+    raSpeedPanel = true;
+  }
+  requestUpdate();
+}
+
 bool EpubReaderActivity::readAloudLoop() {
   if (readAloudListening && (!readAloud || !readAloud->active())) {
     readAloudSleep = true;  // the book ended with the screen off
     return true;
   }
-  if (!readAloud || !readAloud->active()) return false;
+  if (!readAloud || !readAloud->active()) {
+    dropReadAloudDialog();  // the session ended under it (end of book, chapter timeout)
+    return false;
+  }
 
   bool nextChapter = false;
   {
@@ -4072,6 +4121,27 @@ bool EpubReaderActivity::readAloudLoop() {
     readAloudAwaitSince = millis();
     skipPages(1);
     requestUpdate();
+  }
+
+  // A Voice or Speed dialog owns every key and tap until it closes.
+  if (raDialog != RaDialog::None) {
+    bool closed;
+    if (raSpeedPanel) {
+      closed = speedPanelInput();
+    } else {
+      overlayPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+      closed = !overlayPopup.isActive();
+    }
+    if (closed) {
+      const bool resume = raDialog == RaDialog::ResumeAfter;
+      raDialog = RaDialog::None;
+      requestUpdate();  // after the state is cleared, so the repaint restores gray text
+      if (resume && readAloud->active()) {
+        readAloud->resume();
+        readAloud->holdForPaint();  // the repaint that erases the dialog goes first
+      }
+    }
+    return true;
   }
 
   if (mappedInput.wasShortPowerReleased()) {

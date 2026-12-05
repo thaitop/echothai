@@ -15,7 +15,10 @@ namespace {
 // Sentences queued in the engine ahead of the one being heard.
 constexpr size_t kAhead = 2;
 constexpr size_t kMaxHistory = 32;
-constexpr int kBarHeight = 72;
+// The control pill in logical px (height, button, speed button, gap, pad, margin).
+constexpr RaBarMetrics kBarLogical{56, 44, 72, 16, 6, 12};
+// The Speed panel in logical px (chip width, chip height, gap, pad, header, offset).
+constexpr RaSpeedMetrics kSpeedLogical{60, 40, 8, 10, 28, 8};
 // Longest a repaint holds synthesis: a page with gray text takes ~0.7-1 s (measured), and
 // the hold ends early when the page is drawn. Bounded so a lost repaint cannot stop the voice.
 constexpr uint32_t kPaintHoldMs = 2500;
@@ -43,6 +46,7 @@ VoiceError ReadAloudSession::start(Section& section, const int page, const bool 
     if (err != VoiceError::None) return err;
   }
   engine.setVolume(SETTINGS.readAloudVolume);
+  engine.setLengthScale(raLengthScale(SETTINGS.readAloudSpeed));
   if (play) engine.resume();
   history.clear();
   seek({static_cast<uint16_t>(std::max(0, std::min(page, static_cast<int>(section.pageCount) - 1))), 0});
@@ -111,6 +115,27 @@ void ReadAloudSession::changeVolume(const int delta) {
   engine.setVolume(static_cast<uint8_t>(v));
   SETTINGS.saveToFile();
 }
+
+void ReadAloudSession::setSpeed(const uint8_t index) {
+  const uint8_t i = std::min<uint8_t>(index, kRaSpeedCount - 1);
+  if (i == SETTINGS.readAloudSpeed) return;
+  SETTINGS.readAloudSpeed = i;
+  engine.setLengthScale(raLengthScale(i));
+  SETTINGS.saveToFile();
+  // Audio already made at the old speed is dropped: the shown sentence starts again.
+  if (spoken.empty()) return;
+  Cursor at = spoken.front().at;
+  for (const Spoken& s : spoken) {
+    if (s.id == shownId) {
+      at = s.at;
+      if (!history.empty()) history.pop_back();  // shown again: pushed again
+      break;
+    }
+  }
+  seek(at);
+}
+
+uint8_t ReadAloudSession::speed() const { return SETTINGS.readAloudSpeed; }
 
 ReadAloudSession::Event ReadAloudSession::tick(Section& section, const int shownPage, int& page) {
   if (!isActive) return Event::None;
@@ -261,10 +286,22 @@ void ReadAloudSession::drawHighlight(const int page, const int marginLeft, const
 }
 
 RaBarLayout ReadAloudSession::layoutFor(const bool atTop) const {
-  return layoutBar(renderer.getScreenWidth(), renderer.getScreenHeight(), kBarHeight, atTop);
+  const float s = renderer.uiScale();
+  const auto px = [s](const int v) { return static_cast<int>(v * s + 0.5f); };
+  const RaBarMetrics m{px(kBarLogical.height), px(kBarLogical.button), px(kBarLogical.speedWidth),
+                       px(kBarLogical.gap),    px(kBarLogical.pad),    px(kBarLogical.margin)};
+  return layoutBar(renderer.getScreenWidth(), renderer.getScreenHeight(), m, atTop);
 }
 
-void ReadAloudSession::drawControls(const int page, const int marginLeft, const int marginTop) {
+RaSpeedLayout ReadAloudSession::speedLayout() const {
+  const float s = renderer.uiScale();
+  const auto px = [s](const int v) { return static_cast<int>(v * s + 0.5f); };
+  const RaSpeedMetrics m{px(kSpeedLogical.chipW), px(kSpeedLogical.chipH),   px(kSpeedLogical.gap),
+                         px(kSpeedLogical.pad),   px(kSpeedLogical.headerH), px(kSpeedLogical.offset)};
+  return layoutSpeedPanel(layoutFor(barAtTop), renderer.getScreenHeight(), m);
+}
+
+void ReadAloudSession::drawControls(const int page, const int marginLeft, const int marginTop, const bool speedPanel) {
   if (!isActive) return;
   bool top = false;
   if (const Spoken* s = shown()) {
@@ -277,10 +314,13 @@ void ReadAloudSession::drawControls(const int page, const int marginLeft, const 
     top = sentenceUnderBar(layoutFor(false), placed.data(), all, static_cast<uint16_t>(page));
   }
   barAtTop = top;
-  drawBar(renderer, layoutFor(top), engine.paused());
+  drawBar(renderer, layoutFor(top), engine.paused(), speed(), speedPanel);
+  if (speedPanel) drawSpeedPanel(renderer, speedLayout(), speed());
 }
 
 RaBarAction ReadAloudSession::hitControls(const int x, const int y) const {
   return isActive ? hitBar(layoutFor(barAtTop), x, y) : RaBarAction::None;
 }
+
+int ReadAloudSession::hitSpeedPanel(const int x, const int y) const { return ::hitSpeedPanel(speedLayout(), x, y); }
 #endif

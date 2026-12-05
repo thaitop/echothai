@@ -249,6 +249,11 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // Read-aloud volume: set by the reader's controls, persisted like the frontlight.
   emit(SettingInfo::Value(StrId::STR_READ_ALOUD_VOLUME, &CrossPointSettings::readAloudVolume, {0, 100, 5},
                           "readAloudVolume"));
+  // Set by the read-aloud Speed dialog. No string of its own: the Thai table is full.
+  // The name id is never shown (web-hidden, no category); do not switch on it.
+  emit(
+      SettingInfo::Value(StrId::STR_READ_ALOUD_VOLUME, &CrossPointSettings::readAloudSpeed, {0, 6, 1}, "readAloudSpeed")
+          .withWebHidden());
 #endif
 
   // --- KOReader Sync (web-only, uses KOReaderCredentialStore) ---

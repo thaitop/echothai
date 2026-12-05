@@ -61,6 +61,8 @@ class ReadAloudEngine {
   // Nothing queued, nothing being synthesized and nothing left to play.
   bool idle() const;
   void setVolume(uint8_t percent) { volume.store(percent); }
+  // vtts length_scale for the next sentences; > 1 is slower.
+  void setLengthScale(float s) { lengthScale.store(s); }
   // Stops synthesis (not playback) for up to `ms`, or until called with 0, while at least
   // 1.5 s of audio is queued: a page repaint needs core 1, and the ring carries the voice.
   void holdSynthesis(uint32_t ms);
@@ -107,6 +109,7 @@ class ReadAloudEngine {
   std::atomic<uint32_t> generation{0};
   uint32_t seenGeneration = 0;
   std::atomic<uint8_t> volume{85};
+  std::atomic<float> lengthScale{1.0f};
   std::atomic<uint32_t> holdUntil{0};  // millis(); 0 = not held
   uint8_t appliedVolume = 255;
   bool playing = false;
