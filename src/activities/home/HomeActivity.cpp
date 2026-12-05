@@ -27,6 +27,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/BookCover.h"
 #include "util/BookProgress.h"
 
 int HomeActivity::getMenuItemCount() const {
@@ -148,6 +149,7 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
   };
 
   // Only one parser lives at a time; EPUB/XTC objects exceed the stack budget.
+  const int thumbPx = UITheme::coverThumbPixels(height);
   if (FsHelpers::hasReflowableBookExtension(book.path)) {
     auto epub = makeUniqueNoThrow<Epub>(book.path, "/.crosspoint");
     if (!epub) {
@@ -155,25 +157,20 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
       return;
     }
     book.coverBmpPath = epub->getThumbBmpPath();
-    const auto thumbPath = epub->getThumbBmpPath(UITheme::coverThumbPixels(height));
-    if (!hadThumb && Storage.exists(thumbPath.c_str())) return;
+    const bool thumbExists = Storage.exists(epub->getThumbBmpPath(thumbPx).c_str());
+    epub.reset();
+    if (!hadThumb && thumbExists) return;
 
     const bool isTextBook = Txt::isTxtOrMd(book.path);
     // A companion cover carries no gray copy, so an existing one is kept.
     if (isTextBook && hadThumb) return;
-    const auto companionCover = isTextBook ? Txt::findCompanionCoverImage(book.path) : std::string();
-    if (isTextBook && companionCover.empty()) {
+    if (isTextBook && Txt::findCompanionCoverImage(book.path).empty()) {
       book.coverBmpPath.clear();
       return;
     }
 
     showLoadingOnce();
-    if (isTextBook) {
-      epub->setupCacheDir();
-      if (Txt::convertCoverImageToBmp(companionCover, thumbPath, UITheme::coverThumbPixels(height))) return;
-    } else if (epub->generateThumbBmpFromSource(UITheme::coverThumbPixels(height)) || hadThumb) {
-      return;
-    }
+    if (generateBookThumb(book.path, thumbPx) || hadThumb) return;
   } else if (FsHelpers::hasXtcExtension(book.path)) {
     auto xtc = makeUniqueNoThrow<Xtc>(book.path, "/.crosspoint");
     if (!xtc) {
@@ -181,11 +178,11 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
       return;
     }
     book.coverBmpPath = xtc->getThumbBmpPath();
-    if (!hadThumb && Storage.exists(xtc->getThumbBmpPath(UITheme::coverThumbPixels(height)).c_str())) return;
-    if (xtc->load()) {
-      showLoadingOnce();
-      if (xtc->generateThumbBmp(UITheme::coverThumbPixels(height))) return;
-    }
+    const bool thumbExists = Storage.exists(xtc->getThumbBmpPath(thumbPx).c_str());
+    xtc.reset();
+    if (!hadThumb && thumbExists) return;
+    showLoadingOnce();
+    if (generateBookThumb(book.path, thumbPx)) return;
     if (hadThumb) return;
   }
   book.coverBmpPath.clear();
