@@ -9,7 +9,7 @@ class GfxRenderer;
 struct ListeningText {
   const char* title;
   const char* detail;   // author and progress
-  const char* status;   // reading aloud, since when
+  const char* status;   // reading aloud
   const char* battery;  // refreshed every few minutes, see drawListeningBattery()
 };
 

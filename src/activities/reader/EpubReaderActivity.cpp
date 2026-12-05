@@ -2,7 +2,6 @@
 #if CROSSPOINT_READ_ALOUD
 #include <Bitmap.h>
 
-#include "ReadingLogStore.h"
 #include "readaloud/ListeningScreen.h"
 #endif
 
@@ -3859,16 +3858,9 @@ void EpubReaderActivity::drawListening() {
   std::string detail = epub->getAuthor();
   if (!detail.empty()) detail += " · ";
   detail += std::to_string(getProgressBasisPoints() / 100) + "%";
-  std::string status = tr(STR_READING_ALOUD);
-  struct tm now;
-  if (ReadingLogStore::localDate(now)) {
-    char clock[8];
-    snprintf(clock, sizeof(clock), "%02d:%02d", now.tm_hour, now.tm_min);
-    status += std::string(" · ") + clock;
-  }
   const std::string battery = batteryLine();
-  readAloudBatteryY = drawListeningScreen(renderer, cover.get(),
-                                          {epub->getTitle().c_str(), detail.c_str(), status.c_str(), battery.c_str()});
+  readAloudBatteryY = drawListeningScreen(
+      renderer, cover.get(), {epub->getTitle().c_str(), detail.c_str(), tr(STR_READING_ALOUD), battery.c_str()});
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
   readAloudBatteryAt = millis();
   readAloudLoans = renderer.frameBufferLoanCount();
