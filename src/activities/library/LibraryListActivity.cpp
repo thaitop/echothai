@@ -1,5 +1,6 @@
 #include "LibraryListActivity.h"
 
+#include <Bitmap.h>
 #include <BoardConfig.h>
 #include <FreeInkUIIcon.h>
 #include <GfxRenderer.h>
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <functional>
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
@@ -22,15 +24,19 @@
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/icons/headerIcons.h"
-#include "components/icons/listIcons.h"
 #include "components/icons/search32.h"
+#include "components/themes/BaseTheme.h"
 #include "fontIds.h"
 #include "util/BookCacheUtils.h"
+#include "util/BookCover.h"
+#include "util/BookProgress.h"
 
 namespace fui = freeink::ui;
 
 namespace {
 constexpr int SIDE_PADDING = 12;
+// Space above and below the cover inside a book row.
+constexpr int16_t COVER_PAD_Y = 6;
 
 // Side clearance for the footer text in the panel's bottom corners.
 int bottomCornerClearance() {
@@ -121,6 +127,9 @@ void LibraryListActivity::onEnter() {
 
 void LibraryListActivity::onExit() {
   index.close();
+  winExtras.clear();
+  oldExtras.clear();
+  failedCoverCount = 0;
   Activity::onExit();
 }
 
@@ -721,16 +730,16 @@ void LibraryListActivity::rebuildActionTrampoline(const fui::ActionEvent&, void*
 // Title and author for one entry, read straight from the index. Only ever
 // called for rows about to be drawn, so at most a screenful of strings exists
 // at once.
-bool LibraryListActivity::rowTextFor(const int entry, std::string& title, std::string& author, std::string* fileName) {
+bool LibraryListActivity::rowTextFor(const int entry, std::string& title, std::string& author, std::string* path) {
   title.clear();
   author.clear();
-  if (fileName) fileName->clear();
+  if (path) path->clear();
   if (entry < pinnedCount()) {
     const RecentBook* book = storeBook(entry);
     if (!book) return false;
     title = book->title;
     author = book->author;
-    if (fileName) *fileName = book->path;
+    if (path) *path = book->path;
     return true;
   }
   const uint16_t ordinal = index.ordinalForRow(sortOrder, static_cast<uint16_t>(rowFor(entry)));
@@ -743,7 +752,7 @@ bool LibraryListActivity::rowTextFor(const int entry, std::string& title, std::s
     if (!index.readAuthor(record, author)) author.clear();
     // The stored title when the book gave one, the filename otherwise.
     if (!index.readTitle(record, title) || title.empty()) index.readName(record, title);
-    if (fileName) index.readName(record, *fileName);
+    if (path && !index.readPath(record, *path)) path->clear();
   }
   if (title.empty()) title = tr(STR_LIBRARY_UNKNOWN_TITLE);
   return true;
@@ -859,6 +868,19 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   // rows edge-to-edge.
   props.rowGap = std::max<int16_t>(screen.theme().listRowGap, 6);
   props.headerUnderline = false;
+  if (!groupsCollapsed) {
+    // Four book rows fill the body; the cover takes the row's full height.
+    constexpr int BOOK_ROWS_PER_PAGE = 4;
+    const int body = screen.body().height;
+    props.rowHeight = static_cast<int16_t>((body - props.rowGap * (BOOK_ROWS_PER_PAGE - 1)) / BOOK_ROWS_PER_PAGE);
+    // Fixed rows: the painter lays out inside rowHeight, so no padding growth.
+    props.rowPaddingY = 0;
+    props.rowPainter = &LibraryListActivity::paintBookRowTrampoline;
+    props.rowPainterCtx = this;
+    // Same rule as Home: the thumb is scaled past the slot and cropped to fill it.
+    coverThumbPx = static_cast<int16_t>(UITheme::coverThumbPixels(props.rowHeight - 2 * COVER_PAD_Y));
+    rowText = screen.theme().bodyText;
+  }
   syncTabListViewport(screen, props);
 
   // Keep one extra entry in the reusable window for a clipped trailing row.
@@ -866,14 +888,17 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   if (winTitles.size() < cap) winTitles.resize(cap);
   if (winAuthors.size() < cap) winAuthors.resize(cap);
   if (!groupsCollapsed && winHeaders.size() < cap) winHeaders.resize(cap);
+  oldExtras.swap(winExtras);
+  winExtras.clear();
+  if (winExtras.capacity() < cap) winExtras.reserve(cap);
   winItems.clear();
   if (winItems.capacity() < cap) winItems.reserve(cap);
 
   int rows = 0;
   int headers = 0;
   uint32_t previousInitial = 0;
-  std::string rowFile;
-  rowFile.reserve(128);
+  std::string rowPath;
+  rowPath.reserve(128);
   // Capture this after syncTabListViewport(), which may clamp nav.top.
   const int windowStart = static_cast<int>(props.topIndex);
   for (int entry = windowStart; entry < count && rows < static_cast<int>(cap); entry++) {
@@ -889,7 +914,8 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
         formatInitialHeading(titleInitialFor(bookEntry), title);
       }
     } else {
-      if (!rowTextFor(entry, title, author, &rowFile)) continue;
+      if (!rowTextFor(entry, title, author, &rowPath)) continue;
+      fillRowExtra(entry, rowPath);
       uint32_t initial = 0;
       bool startsGroup = false;
       if (authorGrouped) {
@@ -907,12 +933,10 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
           formatInitialHeading(initial, heading);
         item.sectionHeading = heading.c_str();
       }
-      if (!authorGrouped && !author.empty()) item.subtitle = author.c_str();
+      if (!author.empty()) item.subtitle = author.c_str();
     }
 
     item.label = title.c_str();
-    // Group headings stay bare; every book row gets its file-type icon.
-    if (!groupsCollapsed && !rowFile.empty()) item.icon = listIconFor(UITheme::getFileIcon(rowFile), 32);
     item.actionValue = static_cast<int16_t>(entry);
     winItems.push_back(item);
     rows++;
@@ -935,6 +959,144 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   LOG_DBG("LIB", "page first=%d title=%s", rows > 0 ? winItems[0].actionValue : -1,
           rows > 0 ? winItems[0].label : "<none>");
 #endif
+}
+
+void LibraryListActivity::fillRowExtra(const int entry, const std::string& path) {
+  if (!path.empty()) {
+    for (auto& old : oldExtras) {
+      if (old.path != path) continue;
+      old.entry = entry;
+      winExtras.push_back(std::move(old));
+      old.path.clear();
+      return;
+    }
+  }
+  RowExtra extra;
+  extra.entry = entry;
+  extra.path = path;
+  if (!path.empty()) {
+    extra.progress = static_cast<int8_t>(loadBookProgress(path));
+    if (coverThumbPx > 0 && bookThumbPath(path, coverThumbPx, extra.thumbPath)) {
+      if (Storage.exists(extra.thumbPath.c_str()))
+        extra.cover = CoverState::Present;
+      else
+        extra.cover = coverFailed(path) ? CoverState::Failed : CoverState::Missing;
+    }
+  }
+  winExtras.push_back(std::move(extra));
+}
+
+const LibraryListActivity::RowExtra* LibraryListActivity::extraForEntry(const int entry) const {
+  for (const auto& extra : winExtras) {
+    if (extra.entry == entry) return &extra;
+  }
+  return nullptr;
+}
+
+bool LibraryListActivity::paintBookRowTrampoline(fui::DrawTarget& target, const fui::Rect content,
+                                                 const fui::ListItem& item, const fui::BoxStyle& style, void* ctx) {
+  return static_cast<const LibraryListActivity*>(ctx)->paintBookRow(target, content, item, style);
+}
+
+bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect content, const fui::ListItem& item,
+                                       const fui::BoxStyle& style) const {
+  if (groupsCollapsed) return false;
+  const RowExtra* extra = extraForEntry(item.actionValue);
+  if (!extra) return false;
+
+  constexpr int16_t PAD_Y = COVER_PAD_Y;
+  constexpr int16_t TEXT_GAP = 16;
+  constexpr int16_t LINE_GAP = 4;
+  constexpr int16_t BAR_HEIGHT = 8;
+  const fui::Rect cover{content.x, static_cast<int16_t>(content.y + PAD_Y),
+                        static_cast<int16_t>((content.height - 2 * PAD_Y) * 2 / 3),
+                        static_cast<int16_t>(content.height - 2 * PAD_Y)};
+  bool coverDrawn = false;
+  if (extra->cover == CoverState::Present) {
+    HalFile file;
+    if (Storage.openFileForRead("LIB", extra->thumbPath, file)) {
+      Bitmap bitmap(file);
+      coverDrawn = bitmap.parseHeaders() == BmpReaderError::Ok &&
+                   BaseTheme::drawCoverThumbFill(renderer, bitmap, Rect{cover.x, cover.y, cover.width, cover.height});
+    }
+  }
+  if (!coverDrawn) BaseTheme::drawCoverPlaceholder(renderer, Rect{cover.x, cover.y, cover.width, cover.height});
+  renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
+
+  const int16_t textX = static_cast<int16_t>(cover.right() + TEXT_GAP);
+  const fui::Rect text{textX, cover.y, static_cast<int16_t>(content.right() - textX), cover.height};
+  if (text.width <= 0) return true;
+
+  fui::TextStyle titleStyle = fui::textStyleWithForeground(rowText, style.foreground);
+  titleStyle.bold = true;
+  titleStyle.maxLines = 2;
+  fui::TextStyle bodyStyle = fui::textStyleWithForeground(rowText, style.foreground);
+  bodyStyle.maxLines = 1;
+
+  int16_t y = text.y;
+  if (item.label) {
+    const int16_t maxH = static_cast<int16_t>(target.lineHeight(titleStyle.font) * titleStyle.maxLines);
+    const int16_t measured = fui::measureWrappedText(target, item.label, titleStyle, text.width).height;
+    const int16_t h = measured < maxH ? measured : maxH;
+    target.text(fui::Rect{text.x, y, text.width, h}, item.label, titleStyle);
+    y = static_cast<int16_t>(y + h + LINE_GAP);
+  }
+  if (item.subtitle) {
+    target.text(fui::Rect{text.x, y, text.width, target.lineHeight(bodyStyle.font)}, item.subtitle, bodyStyle);
+  }
+
+  // Progress label above a bar, pinned to the bottom of the cover.
+  const int16_t bar = static_cast<int16_t>(text.bottom() - BAR_HEIGHT);
+  const int16_t labelH = target.lineHeight(bodyStyle.font);
+  const fui::Rect labelRect{text.x, static_cast<int16_t>(bar - LINE_GAP - labelH), text.width, labelH};
+  const int progress = extra->progress;
+  if (progress >= 100) {
+    target.text(labelRect, tr(STR_HOME_FINISHED), bodyStyle);
+  } else if (progress <= 0) {
+    target.text(labelRect, tr(STR_LIBRARY_UNREAD), bodyStyle);
+  } else {
+    target.text(labelRect, tr(STR_LIBRARY_READ_SO_FAR), bodyStyle);
+    char percent[8];
+    snprintf(percent, sizeof(percent), "%d%%", progress);
+    fui::TextStyle right = bodyStyle;
+    right.align = fui::TextAlign::Right;
+    target.text(labelRect, percent, right);
+  }
+  const fui::Rect track{text.x, bar, text.width, BAR_HEIGHT};
+  target.stroke(track, style.foreground, 1, BAR_HEIGHT / 2);
+  const int clamped = progress < 0 ? 0 : (progress > 100 ? 100 : progress);
+  const auto fill = static_cast<int16_t>(text.width * clamped / 100);
+  if (fill > 0) target.fill(fui::Rect{text.x, bar, fill, BAR_HEIGHT}, style.foreground, BAR_HEIGHT / 2);
+  return true;
+}
+
+bool LibraryListActivity::coverFailed(const std::string& path) const {
+  const auto hash = static_cast<uint32_t>(std::hash<std::string>{}(path));
+  for (uint8_t i = 0; i < failedCoverCount; ++i) {
+    if (failedCovers[i] == hash) return true;
+  }
+  return false;
+}
+
+void LibraryListActivity::markCoverFailed(const std::string& path) {
+  // Oldest entry is overwritten once full; a re-try then costs one more attempt.
+  const auto hash = static_cast<uint32_t>(std::hash<std::string>{}(path));
+  failedCovers[failedCoverCount < MAX_FAILED_COVERS ? failedCoverCount++ : hash % MAX_FAILED_COVERS] = hash;
+}
+
+bool LibraryListActivity::generateMissingCovers() {
+  bool changed = false;
+  for (auto& extra : winExtras) {
+    if (extra.cover != CoverState::Missing) continue;
+    if (generateBookThumb(extra.path, coverThumbPx) && Storage.exists(extra.thumbPath.c_str())) {
+      extra.cover = CoverState::Present;
+    } else {
+      extra.cover = CoverState::Failed;
+      markCoverFailed(extra.path);
+    }
+    changed = true;
+  }
+  return changed;
 }
 
 void LibraryListActivity::formatInitialHeading(uint32_t initial, std::string& out) {
@@ -1054,7 +1216,9 @@ void LibraryListActivity::drawPositionReadout() const {
 
 const char* LibraryListActivity::headerTitle() const {
   if (!headerSearchTitle.empty()) return headerSearchTitle.c_str();
-  return degraded ? tr(STR_LIBRARY_TITLE_UNSORTED) : tr(STR_LIBRARY);
+  if (degraded) return tr(STR_LIBRARY_TITLE_UNSORTED);
+  snprintf(shelfTitle, sizeof(shelfTitle), tr(STR_LIBRARY_SHELF_COUNT), static_cast<int>(index.bookCount()));
+  return shelfTitle;
 }
 
 void LibraryListActivity::drawHoldHelp() const {
@@ -1084,6 +1248,9 @@ void LibraryListActivity::drawHoldHelp() const {
 void LibraryListActivity::render(RenderLock&& lock) {
   if (optionPopup.processRender(renderer, mappedInput)) return;
   UiTabListActivity::render(std::move(lock));
+  // Still under the caller's render lock: the page is on the panel, so the
+  // reader sees the list while this page's missing covers are made.
+  if (generateMissingCovers()) requestUpdate();
 }
 
 void LibraryListActivity::drawFooter() {

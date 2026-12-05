@@ -107,9 +107,8 @@ class LibraryListActivity final : public UiTabListActivity {
   void applyFilter();
   int bookRowCount() const;
   int rowFor(int entry) const;
-  // fileName, when asked for, is the on-card name the row's icon derives from
-  // (the display title may come from metadata and carry no extension).
-  bool rowTextFor(int entry, std::string& title, std::string& author, std::string* fileName = nullptr);
+  // path, when asked for, is the book's full path on the card.
+  bool rowTextFor(int entry, std::string& title, std::string& author, std::string* path = nullptr);
   uint32_t titleInitialFor(int entry);
   bool buildGroupStarts();
   int groupForBook(int bookEntry) const;
@@ -122,6 +121,29 @@ class LibraryListActivity final : public UiTabListActivity {
   static void formatInitialHeading(uint32_t initial, std::string& out);
   void formatAuthorHeading(const std::string& author, std::string& out) const;
   void drawPositionReadout() const;
+
+  // --- cover and progress per visible row ------------------------------------
+  enum class CoverState : uint8_t { Present, Missing, NonePossible, Failed };
+  struct RowExtra {
+    int entry = -1;
+    std::string path;
+    std::string thumbPath;
+    int8_t progress = -1;
+    CoverState cover = CoverState::NonePossible;
+  };
+  // Reuses the previous page's data for the same book; reads the card only for
+  // books new to the window. Runs in buildRows, under the render lock.
+  void fillRowExtra(int entry, const std::string& path);
+  const RowExtra* extraForEntry(int entry) const;
+  static bool paintBookRowTrampoline(freeink::ui::DrawTarget& target, freeink::ui::Rect content,
+                                     const freeink::ui::ListItem& item, const freeink::ui::BoxStyle& style, void* ctx);
+  bool paintBookRow(freeink::ui::DrawTarget& target, freeink::ui::Rect content, const freeink::ui::ListItem& item,
+                    const freeink::ui::BoxStyle& style) const;
+  // Makes this page's missing covers, after it is on the panel. Returns true
+  // when a cover changed and the page should be painted again.
+  bool generateMissingCovers();
+  bool coverFailed(const std::string& path) const;
+  void markCoverFailed(const std::string& path);
   void drawHoldHelp() const;
   const char* headerTitle() const override;
 
@@ -181,6 +203,20 @@ class LibraryListActivity final : public UiTabListActivity {
   std::vector<std::string> winTitles;
   std::vector<std::string> winAuthors;
   std::vector<std::string> winHeaders;
+  // One entry per materialized row, parallel to winItems; oldExtras is the
+  // previous build's window, kept for reuse.
+  std::vector<RowExtra> winExtras;
+  std::vector<RowExtra> oldExtras;
+  // Thumb height in panel pixels, set from the row geometry.
+  int16_t coverThumbPx = 0;
+  // Theme body text for the painter, copied from the screen in buildRows.
+  freeink::ui::TextStyle rowText{};
+  // Covers that failed to generate this visit, by path hash; not retried.
+  static constexpr size_t MAX_FAILED_COVERS = 16;
+  uint32_t failedCovers[MAX_FAILED_COVERS] = {};
+  uint8_t failedCoverCount = 0;
+  // Formatted shelf title; headerTitle() must return a stable pointer.
+  mutable char shelfTitle[64] = {};
 
   // Pinned overlay state: per store entry its RecentAsc row (0xFFFF when the
   // book is not in the index), and the current-direction rows to skip, sorted
