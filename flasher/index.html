@@ -24,6 +24,8 @@
           EchoThai
         </a>
         <nav aria-label="ลิงก์">
+          <a href="#listen">ฟังเสียง</a>
+          <a href="#features">ฟีเจอร์</a>
           <a href="#install">ติดตั้ง</a>
         </nav>
       </div>
@@ -42,34 +44,123 @@
             เฟิร์มแวร์ EchoThai สำหรับ <span class="nb">Metalio E-Ink4-Plus</span> เท่านั้น ต่อยอดจาก CrossPoint ภาษาไทย
             และเพิ่มการอ่านออกเสียงภาษาไทยที่ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต เสียบสาย USB แล้วกดติดตั้งจาก browser ได้เลย
           </p>
-          <div class="hero-actions">
-            <a class="btn btn-lg" href="#install">
+          <div class="hero-buttons">
+            <button class="btn btn-lg" type="button" data-play-first aria-controls="sample-1">
+              <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" />
+              </svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+              <span data-play-label>ฟังเสียงส้มจี๊ด</span>
+            </button>
+            <a class="btn btn-lg btn-outline" href="#install">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
               </svg>
               ติดตั้งเลย
             </a>
-            <svg class="doodle" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M112 48c-18 6-46 4-64-8S22 14 10 12" />
-              <path d="M18 5 9 12l8 8" />
-            </svg>
-            <p class="aside">ใช้เวลาประมาณ 1–2 นาที</p>
           </div>
         </div>
 
         <div class="wrap">
+          <div class="stage" id="listen">
+            <figure class="screen stage-screen">
+              <img src="images/readaloud.png" width="684" height="1216" alt="หน้าจอตอนอ่านออกเสียง: ประโยคที่กำลังอ่านมีแถบไฮไลต์ และแถบควบคุมเล่น หยุด ความเร็ว" />
+            </figure>
+            <div class="samples">
+              <h2>ฟังเสียงจริง</h2>
+              <p class="samples-lead">ทุกคลิปสร้างจากไฟล์เสียงและตัวแปลงข้อความชุดเดียวกับที่ใช้ในเครื่อง</p>
+              <figure class="sample">
+                <figcaption><span class="sample-tag">ส้มจี๊ด</span> บรรยาย</figcaption>
+                <blockquote>
+                  <p>ฝนตกปรอยๆ ตั้งแต่เช้า เสียงหยดน้ำกระทบหลังคาสังกะสีดังเป็นจังหวะ
+                    แม่นั่งอยู่ริมหน้าต่าง มือหนึ่งถือแก้วชาร้อน อีกมือพลิกหน้าหนังสือเล่มเก่าอย่างช้าๆ
+                    บางครั้งความสุขก็ไม่ได้อยู่ที่ไหนไกล แค่มีเวลาเงียบๆ ให้ตัวเองสักชั่วโมงก็พอ</p>
+                </blockquote>
+                <audio id="sample-1" aria-label="ตัวอย่างเสียงส้มจี๊ด: บรรยาย" controls preload="none" data-sample src="audio/th-rain.mp3"></audio>
+              </figure>
+              <figure class="sample">
+                <figcaption><span class="sample-tag">ส้มจี๊ด</span> บทสนทนา</figcaption>
+                <blockquote>
+                  <p>"เธอจะไปจริงๆ เหรอ" น้องสาวถามเสียงเบา
+                    "ไปสิ ฉันรอวันนี้มานานแล้ว" พี่ชายตอบพลางยิ้ม
+                    "แล้วอย่าลืมโทรกลับมาบ้างนะ ทุกคนจะคิดถึง"</p>
+                </blockquote>
+                <audio aria-label="ตัวอย่างเสียงส้มจี๊ด: บทสนทนา" controls preload="none" data-sample src="audio/th-dialogue.mp3"></audio>
+              </figure>
+              <figure class="sample">
+                <figcaption><span class="sample-tag">nu-en</span> หนังสือภาษาอังกฤษ</figcaption>
+                <blockquote lang="en">
+                  <p>The old library stood at the end of a quiet street.
+                    Every morning, the light came through the tall windows and fell across the empty tables.
+                    She liked to arrive early, before anyone else, and choose a book at random.</p>
+                </blockquote>
+                <audio aria-label="ตัวอย่างเสียงภาษาอังกฤษ nu-en" controls preload="none" data-sample src="audio/en-library.mp3"></audio>
+              </figure>
+              <p class="samples-note">เสียงส้มจี๊ดใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">CC BY-NC-ND 4.0</a>
+                เสียง nu-en ใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">Apache-2.0</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="install-head">
+            <h2 id="features-title">ทำอะไรได้บ้าง</h2>
+            <p>นอกจากอ่านออกเสียง EchoThai ยังมีทุกอย่างของ CrossPoint ภาษาไทย</p>
+          </div>
+
+          <div class="feature-rows">
+            <article class="feature-row">
+              <figure class="screen">
+                <img src="images/readaloud-speed.png" width="684" height="1216" alt="แผงปรับความเร็วการอ่านออกเสียง 0.8x ถึง 1.3x" loading="lazy" />
+              </figure>
+              <div>
+                <h3>ฟังไป อ่านตามไป</h3>
+                <p>ประโยคที่กำลังอ่านมีแถบไฮไลต์ เปลี่ยนหน้าเองเมื่ออ่านจบหน้า ปรับความเร็วได้ 0.8x ถึง 1.3x โดยเสียงไม่แหลมหรือทุ้มลง
+                  ข้ามประโยคและปรับระดับเสียงด้วยปุ่มข้างเครื่อง</p>
+              </div>
+            </article>
+            <article class="feature-row">
+              <figure class="screen">
+                <img src="images/library.png" width="684" height="1216" alt="คลังหนังสือ: แต่ละเล่มมีปกและความคืบหน้าการอ่าน" loading="lazy" />
+              </figure>
+              <div>
+                <h3>คลังหนังสือมีปก</h3>
+                <p>หนังสือแต่ละเล่มแสดงปก ชื่อผู้แต่ง และอ่านไปแล้วกี่เปอร์เซ็นต์ หาเล่มที่อ่านค้างได้ในแวบเดียว</p>
+              </div>
+            </article>
+            <article class="feature-row">
+              <figure class="screen">
+                <img src="images/readaloud-screenoff.png" width="684" height="1216" alt="หน้าจอตอนฟังแบบปิดจอ: ปกหนังสือบนพื้นดำ ชื่อเรื่อง ความคืบหน้า และข้อความกำลังอ่านออกเสียง" loading="lazy" />
+              </figure>
+              <div>
+                <h3>ฟังตอนปิดจอ</h3>
+                <p>กดปุ่ม Power ระหว่างอ่านออกเสียง จอค่อยๆ เปลี่ยนเป็นปกหนังสือบนพื้นดำและไฟหน้าจอดับ แต่เสียงยังอ่านต่อ ประหยัดแบต</p>
+              </div>
+            </article>
+          </div>
+
+          <ul class="feature-list">
+            <li><strong>หนังสือภาษาอังกฤษ</strong>อ่านด้วยเสียงภาษาอังกฤษ nu-en เลือกเสียงให้เองตามภาษาของหนังสือ หรือเลือกเองรายเล่ม</li>
+            <li><strong>กดค้างเพื่อเริ่มฟัง</strong>ระหว่างอ่าน กดปุ่มลัดค้างไว้ เครื่องเริ่มอ่านออกเสียงทันที (ค่าเริ่มต้นของเครื่องที่ติดตั้งใหม่ เปลี่ยนได้ในการตั้งค่าปุ่มลัด)</li>
+            <li><strong>ไม่ต้องใช้เน็ต</strong>เสียงสร้างในเครื่องทั้งหมด ไม่ส่งข้อความในหนังสือไปที่ไหน</li>
+          </ul>
+
           <div class="fan">
             <figure class="screen fan-side fan-left">
-              <img src="images/home-ledger.png" width="684" height="1216" alt="หน้า Home ธีม Ledger: หนังสือเล่มปัจจุบันและหนังสือล่าสุดพร้อมความคืบหน้า" />
+              <img src="images/home-ledger.png" width="684" height="1216" alt="หน้า Home ธีม Ledger: หนังสือเล่มปัจจุบันและหนังสือล่าสุดพร้อมความคืบหน้า" loading="lazy" />
             </figure>
             <figure class="screen fan-center fan-center-left">
-              <img src="images/home-calendar.png" width="684" height="1216" alt="หน้า Home ธีม Calendar: นาฬิกาตัวเลขจุด เวลาอ่านวันนี้ และปฏิทินเดือนที่วงกลมเข้มตามเวลาอ่าน" />
+              <img src="images/home-calendar.png" width="684" height="1216" alt="หน้า Home ธีม Calendar: นาฬิกาตัวเลขจุด เวลาอ่านวันนี้ และปฏิทินเดือนที่วงกลมเข้มตามเวลาอ่าน" loading="lazy" />
             </figure>
             <figure class="screen fan-center fan-center-right">
-              <img src="images/home-shelf.png" width="684" height="1216" alt="หน้า Home ธีม Shelf: หนังสือเล่มปัจจุบัน ปกหนังสือที่อ่านล่าสุด และตารางเวลาอ่าน 30 วัน" />
+              <img src="images/home-shelf.png" width="684" height="1216" alt="หน้า Home ธีม Shelf: หนังสือเล่มปัจจุบัน ปกหนังสือที่อ่านล่าสุด และตารางเวลาอ่าน 30 วัน" loading="lazy" />
             </figure>
             <figure class="screen fan-side fan-right">
-              <img src="images/home-today.png" width="684" height="1216" alt="หน้า Home ธีม Today: กราฟเวลาอ่าน 7 วันล่าสุด" />
+              <img src="images/home-today.png" width="684" height="1216" alt="หน้า Home ธีม Today: กราฟเวลาอ่าน 7 วันล่าสุด" loading="lazy" />
             </figure>
             <p class="fan-caption">ธีมหน้า Home 4 แบบ <span>Ledger · Calendar · Shelf · Today</span></p>
           </div>
@@ -158,23 +249,26 @@
 
           <div class="after voice" id="voice">
             <h3>ไฟล์เสียงสำหรับอ่านออกเสียง</h3>
-            <p>การอ่านออกเสียงใช้เสียง "ส้มจี๊ด" ซึ่งแจกแยกจากเฟิร์มแวร์ ต้องใส่ไฟล์เสียงลง SD card เองครั้งเดียว</p>
+            <p>ไฟล์เสียงแจกแยกจากเฟิร์มแวร์ ใส่ลง SD card เองครั้งเดียว ใน zip มีทั้งเสียงไทย "ส้มจี๊ด" และเสียงภาษาอังกฤษ nu-en สำหรับหนังสือภาษาอังกฤษ</p>
             <ol>
               <li>ดาวน์โหลดไฟล์ zip ด้านล่าง แล้วแตกไฟล์</li>
               <li>คัดลอกโฟลเดอร์ <code>voice</code> ไปไว้ที่ root ของ SD card ให้ได้ <code>/voice/somjeed.vtts</code>
-                หรืออัปโหลดผ่าน Wi-Fi: เปิดเมนู <strong class="nb">ถ่ายโอนไฟล์</strong> บนเครื่อง แล้วเปิดหน้าเว็บที่เครื่องแสดง สร้างโฟลเดอร์ <code>voice</code> แล้วอัปโหลด <code>somjeed.vtts</code> และ <code>th_en.bin</code> (ไม่บังคับ ใช้อ่านคำภาษาอังกฤษ) ลงไป</li>
+                ถ้าการ์ดมีโฟลเดอร์ <code>voice</code> อยู่แล้ว ให้คัดลอกเฉพาะไฟล์ข้างในลงไป (บน Mac การลากทั้งโฟลเดอร์ไปทับจะลบไฟล์เดิม)
+                หรืออัปโหลดผ่าน Wi-Fi: เปิดเมนู <strong class="nb">ถ่ายโอนไฟล์</strong> บนเครื่อง แล้วเปิดหน้าเว็บที่เครื่องแสดง สร้างโฟลเดอร์ <code>voice</code> แล้วอัปโหลดทุกไฟล์ใน zip ลงไป</li>
               <li>เปิดหนังสือ แล้วเลือก <strong>อ่านออกเสียง</strong> จากเมนู</li>
             </ol>
-            <a class="btn btn-outline" href="https://github.com/thaitop/echothai/releases/download/voice-1/echothai-voice-somjeed.zip">
+            <a class="btn btn-outline" href="https://github.com/thaitop/echothai/releases/download/voice-1/echothai-voice.zip">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
               </svg>
               ดาวน์โหลดไฟล์เสียง (zip)
             </a>
-            <p class="voice-license">ไฟล์เสียงไม่ใช่ GPLv3 แต่ใช้ไลเซนส์ CC BY-NC-ND 4.0: ใช้ได้ และส่งต่อได้ถ้าไม่ดัดแปลง ไม่ใช้เชิงการค้า และให้เครดิต
+            <p class="voice-license">ไฟล์เสียงไม่ใช่ GPLv3 เสียงส้มจี๊ดใช้ไลเซนส์ CC BY-NC-ND 4.0: ใช้ได้ และส่งต่อได้ถ้าไม่ดัดแปลง ไม่ใช้เชิงการค้า และให้เครดิต
               <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">อ่านเงื่อนไข</a>
-              ส่วนตารางคำภาษาอังกฤษ <code>th_en.bin</code> ใช้ไลเซนส์ CC BY 4.0
-              <a href="https://github.com/thaitop/echothai/blob/main/licenses/th-en-table.md">อ่านเงื่อนไข</a></p>
+              ตารางคำภาษาอังกฤษ <code>th_en.bin</code> ใช้ไลเซนส์ CC BY 4.0
+              <a href="https://github.com/thaitop/echothai/blob/main/licenses/th-en-table.md">อ่านเงื่อนไข</a>
+              เสียง nu-en ใช้ไลเซนส์ Apache-2.0 และพจนานุกรมออกเสียง <code>lex_en.bin</code> มาจาก CMU Pronouncing Dictionary (BSD 2-clause)
+              <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">อ่านเงื่อนไข</a></p>
           </div>
         </div>
       </section>
@@ -197,13 +291,14 @@
       <div class="wrap">
         <p>
           EchoThai เป็นซอฟต์แวร์เสรีภายใต้ GPLv3 ไม่มีการรับประกัน ต่อยอดจาก CrossPoint (MIT)
-          ไฟล์เสียงอ่านออกเสียงใช้ไลเซนส์แยก (CC BY-NC-ND 4.0)
+          ไฟล์เสียงอ่านออกเสียงใช้ไลเซนส์แยก (ส้มจี๊ด CC BY-NC-ND 4.0, เสียงภาษาอังกฤษ Apache-2.0)
           ไม่มีส่วนเกี่ยวข้องกับ Metalio หรือผู้ผลิตรายใด และไม่ใช่รุ่นทางการของ CrossPoint
         </p>
         <nav aria-label="ลิงก์ท้ายหน้า">
           <a href="https://github.com/thaitop/echothai">ซอร์สโค้ด</a>
           <a data-license-link hidden>ไลเซนส์ของรุ่นนี้</a>
           <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">ไลเซนส์ของเสียง</a>
+          <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">ไลเซนส์ของเสียงภาษาอังกฤษ</a>
           <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint ต้นฉบับ</a>
         </nav>
       </div>
@@ -214,5 +309,6 @@
     </dialog>
 
     <script type="module" src="flasher.js"></script>
+    <script type="module" src="samples.js"></script>
   </body>
 </html>

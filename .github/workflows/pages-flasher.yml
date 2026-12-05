@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir _site
-          cp -R flasher/index.html flasher/style.css flasher/flasher.js flasher/favicon.svg flasher/fonts flasher/images _site/
+          cp -R flasher/index.html flasher/style.css flasher/flasher.js flasher/samples.js flasher/favicon.svg flasher/fonts flasher/images flasher/audio _site/
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/rel" \
             -p "echothai-$TAG-metalio_eink4_plus.bin" -p "echothai-$TAG-factory.bin" -p LICENSE.txt
           mv "$RUNNER_TEMP/rel/echothai-$TAG-metalio_eink4_plus.bin" _site/firmware.bin
