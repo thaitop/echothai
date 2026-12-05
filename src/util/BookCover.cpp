@@ -2,6 +2,7 @@
 
 #include <Epub.h>
 #include <FsHelpers.h>
+#include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <Txt.h>
@@ -9,11 +10,11 @@
 
 bool bookThumbPath(const std::string& bookPath, const int thumbPx, std::string& out) {
   if (FsHelpers::hasReflowableBookExtension(bookPath)) {
-    if (Txt::isTxtOrMd(bookPath) && Txt::findCompanionCoverImage(bookPath).empty()) return false;
     auto epub = makeUniqueNoThrow<Epub>(bookPath, "/.crosspoint");
     if (!epub) return false;
     out = epub->getThumbBmpPath(thumbPx);
-    return true;
+    // The companion lookup probes many file names, so a made thumb skips it.
+    return !Txt::isTxtOrMd(bookPath) || Storage.exists(out.c_str()) || !Txt::findCompanionCoverImage(bookPath).empty();
   }
   if (FsHelpers::hasXtcExtension(bookPath)) {
     auto xtc = makeUniqueNoThrow<Xtc>(bookPath, "/.crosspoint");

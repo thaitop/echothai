@@ -129,7 +129,7 @@ void LibraryListActivity::onExit() {
   index.close();
   winExtras.clear();
   oldExtras.clear();
-  failedCoverCount = 0;
+  noCoverCount = 0;
   Activity::onExit();
 }
 
@@ -878,7 +878,10 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
     props.rowPainter = &LibraryListActivity::paintBookRowTrampoline;
     props.rowPainterCtx = this;
     // Same rule as Home: the thumb is scaled past the slot and cropped to fill it.
-    coverThumbPx = static_cast<int16_t>(UITheme::coverThumbPixels(props.rowHeight - 2 * COVER_PAD_Y));
+    const auto thumbPx = static_cast<int16_t>(UITheme::coverThumbPixels(props.rowHeight - 2 * COVER_PAD_Y));
+    // Reused rows carry thumb paths for the old size.
+    if (thumbPx != coverThumbPx) winExtras.clear();
+    coverThumbPx = thumbPx;
     rowText = screen.theme().bodyText;
   }
   syncTabListViewport(screen, props);
@@ -901,6 +904,7 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   rowPath.reserve(128);
   // Capture this after syncTabListViewport(), which may clamp nav.top.
   const int windowStart = static_cast<int>(props.topIndex);
+  windowFirst = windowStart;
   for (int entry = windowStart; entry < count && rows < static_cast<int>(cap); entry++) {
     std::string& title = winTitles[static_cast<size_t>(rows)];
     std::string& author = winAuthors[static_cast<size_t>(rows)];
@@ -976,11 +980,11 @@ void LibraryListActivity::fillRowExtra(const int entry, const std::string& path)
   extra.path = path;
   if (!path.empty()) {
     extra.progress = static_cast<int8_t>(loadBookProgress(path));
-    if (coverThumbPx > 0 && bookThumbPath(path, coverThumbPx, extra.thumbPath)) {
-      if (Storage.exists(extra.thumbPath.c_str()))
-        extra.cover = CoverState::Present;
+    if (coverThumbPx > 0 && !coverUnavailable(path)) {
+      if (!bookThumbPath(path, coverThumbPx, extra.thumbPath))
+        markCoverUnavailable(path);
       else
-        extra.cover = coverFailed(path) ? CoverState::Failed : CoverState::Missing;
+        extra.cover = Storage.exists(extra.thumbPath.c_str()) ? CoverState::Present : CoverState::Missing;
     }
   }
   winExtras.push_back(std::move(extra));
@@ -1011,6 +1015,8 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
   const fui::Rect cover{content.x, static_cast<int16_t>(content.y + PAD_Y),
                         static_cast<int16_t>((content.height - 2 * PAD_Y) * 2 / 3),
                         static_cast<int16_t>(content.height - 2 * PAD_Y)};
+  // Covers draw through the renderer, so this assumes the target shares its
+  // coordinates and clip, as the Home cover painters do.
   bool coverDrawn = false;
   if (extra->cover == CoverState::Present) {
     HalFile file;
@@ -1070,29 +1076,31 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
   return true;
 }
 
-bool LibraryListActivity::coverFailed(const std::string& path) const {
+bool LibraryListActivity::coverUnavailable(const std::string& path) const {
   const auto hash = static_cast<uint32_t>(std::hash<std::string>{}(path));
-  for (uint8_t i = 0; i < failedCoverCount; ++i) {
-    if (failedCovers[i] == hash) return true;
+  for (uint8_t i = 0; i < noCoverCount; ++i) {
+    if (noCover[i] == hash) return true;
   }
   return false;
 }
 
-void LibraryListActivity::markCoverFailed(const std::string& path) {
-  // Oldest entry is overwritten once full; a re-try then costs one more attempt.
+void LibraryListActivity::markCoverUnavailable(const std::string& path) {
+  // Once full, a slot is overwritten; that book then costs one more attempt.
   const auto hash = static_cast<uint32_t>(std::hash<std::string>{}(path));
-  failedCovers[failedCoverCount < MAX_FAILED_COVERS ? failedCoverCount++ : hash % MAX_FAILED_COVERS] = hash;
+  noCover[noCoverCount < MAX_NO_COVER ? noCoverCount++ : hash % MAX_NO_COVER] = hash;
 }
 
 bool LibraryListActivity::generateMissingCovers() {
   bool changed = false;
+  // Only rows on the panel: the window keeps one more row than fits.
+  const int drawnEnd = windowFirst + activeNav().drawnRows;
   for (auto& extra : winExtras) {
-    if (extra.cover != CoverState::Missing) continue;
+    if (extra.cover != CoverState::Missing || extra.entry < windowFirst || extra.entry >= drawnEnd) continue;
     if (generateBookThumb(extra.path, coverThumbPx) && Storage.exists(extra.thumbPath.c_str())) {
       extra.cover = CoverState::Present;
     } else {
-      extra.cover = CoverState::Failed;
-      markCoverFailed(extra.path);
+      extra.cover = CoverState::Unavailable;
+      markCoverUnavailable(extra.path);
     }
     changed = true;
   }

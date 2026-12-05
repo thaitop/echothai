@@ -101,7 +101,7 @@
   ```
   `rowTextFor` gains an optional `std::string* path` out-parameter (store path for pinned rows, `index.readPath` otherwise).
 
-- [ ] **Step 1: Strings.** Add the keys, regenerate, and check the Thai offset table: the largest value in `OFFSETS_TH` stays below 65535 (today 44504). Build.
+- [ ] **Step 1: Strings.** Add the keys and regenerate. As built: the Thai blob had reached the 15-bit offset limit, so offsets were widened to `uint32_t` in `scripts/gen_i18n.py` and `lib/I18n/I18n.cpp`. Build.
 - [ ] **Step 2: Header.** Format `shelfTitle` after the index opens and after rebuild; `headerTitle()` returns search title, then degraded title, then `shelfTitle`.
 - [ ] **Step 3: Row geometry.** Set `props.rowHeight` so four book rows fit the Plus portrait body; cover slot 2:3 at the row's content height minus vertical padding; `coverThumbPx` = cover slot height. Remove the file-type icon for book rows (the cover replaces it).
 - [ ] **Step 4: Cache fill in `buildRows`.** For each book row materialized: if `winExtras[row].entry != entry`, resolve path, `bookThumbPath` (false → `NonePossible`), `Storage.exists` → `Present`/`Missing`, `loadBookProgress`. Keep `Failed` entries as `Failed` for this visit (a small fixed array of failed entries, or a flag kept across the reset only while the entry is unchanged — builder's choice, bounded by one page).

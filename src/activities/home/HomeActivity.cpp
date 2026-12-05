@@ -178,11 +178,11 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
       return;
     }
     book.coverBmpPath = xtc->getThumbBmpPath();
-    const bool thumbExists = Storage.exists(xtc->getThumbBmpPath(thumbPx).c_str());
-    xtc.reset();
-    if (!hadThumb && thumbExists) return;
-    showLoadingOnce();
-    if (generateBookThumb(book.path, thumbPx)) return;
+    if (!hadThumb && Storage.exists(xtc->getThumbBmpPath(thumbPx).c_str())) return;
+    if (xtc->load()) {
+      showLoadingOnce();
+      if (xtc->generateThumbBmp(thumbPx)) return;
+    }
     if (hadThumb) return;
   }
   book.coverBmpPath.clear();

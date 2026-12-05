@@ -123,13 +123,13 @@ class LibraryListActivity final : public UiTabListActivity {
   void drawPositionReadout() const;
 
   // --- cover and progress per visible row ------------------------------------
-  enum class CoverState : uint8_t { Present, Missing, NonePossible, Failed };
+  enum class CoverState : uint8_t { Present, Missing, Unavailable };
   struct RowExtra {
     int entry = -1;
     std::string path;
     std::string thumbPath;
     int8_t progress = -1;
-    CoverState cover = CoverState::NonePossible;
+    CoverState cover = CoverState::Unavailable;
   };
   // Reuses the previous page's data for the same book; reads the card only for
   // books new to the window. Runs in buildRows, under the render lock.
@@ -142,8 +142,8 @@ class LibraryListActivity final : public UiTabListActivity {
   // Makes this page's missing covers, after it is on the panel. Returns true
   // when a cover changed and the page should be painted again.
   bool generateMissingCovers();
-  bool coverFailed(const std::string& path) const;
-  void markCoverFailed(const std::string& path);
+  bool coverUnavailable(const std::string& path) const;
+  void markCoverUnavailable(const std::string& path);
   void drawHoldHelp() const;
   const char* headerTitle() const override;
 
@@ -211,10 +211,14 @@ class LibraryListActivity final : public UiTabListActivity {
   int16_t coverThumbPx = 0;
   // Theme body text for the painter, copied from the screen in buildRows.
   freeink::ui::TextStyle rowText{};
-  // Covers that failed to generate this visit, by path hash; not retried.
-  static constexpr size_t MAX_FAILED_COVERS = 16;
-  uint32_t failedCovers[MAX_FAILED_COVERS] = {};
-  uint8_t failedCoverCount = 0;
+  // Books with no cover source or a failed cover this visit, by path hash:
+  // not looked up or generated again until the Library is entered again.
+  static constexpr size_t MAX_NO_COVER = 32;
+  uint32_t noCover[MAX_NO_COVER] = {};
+  uint8_t noCoverCount = 0;
+  // First entry of the built window; with the nav's drawn rows it bounds which
+  // rows get covers generated.
+  int windowFirst = 0;
   // Formatted shelf title; headerTitle() must return a stable pointer.
   mutable char shelfTitle[64] = {};
 
