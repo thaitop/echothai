@@ -883,6 +883,7 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
     if (thumbPx != coverThumbPx) winExtras.clear();
     coverThumbPx = thumbPx;
     rowText = screen.theme().bodyText;
+    rowSmallText = screen.theme().smallText;
   }
   syncTabListViewport(screen, props);
 
@@ -1036,8 +1037,8 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
   fui::TextStyle titleStyle = fui::textStyleWithForeground(rowText, style.foreground);
   titleStyle.bold = true;
   titleStyle.maxLines = 2;
-  fui::TextStyle bodyStyle = fui::textStyleWithForeground(rowText, style.foreground);
-  bodyStyle.maxLines = 1;
+  fui::TextStyle smallStyle = fui::textStyleWithForeground(rowSmallText, style.foreground);
+  smallStyle.maxLines = 1;
 
   int16_t y = text.y;
   if (item.label) {
@@ -1048,23 +1049,40 @@ bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect 
     y = static_cast<int16_t>(y + h + LINE_GAP);
   }
   if (item.subtitle) {
-    target.text(fui::Rect{text.x, y, text.width, target.lineHeight(bodyStyle.font)}, item.subtitle, bodyStyle);
+    // Author as an outlined capsule badge; white on the gray selected row so it stays visible.
+    constexpr int16_t BADGE_PAD_X = 10;
+    constexpr int16_t BADGE_PAD_Y = 3;
+    const int16_t lineH = target.lineHeight(smallStyle.font);
+    const int16_t badgeH = static_cast<int16_t>(lineH + 2 * BADGE_PAD_Y);
+    const int16_t textW = target.measureText(smallStyle.font, item.subtitle, smallStyle).width;
+    const int16_t maxW = text.width;
+    const int16_t badgeW = static_cast<int16_t>(std::min<int>(textW + 2 * BADGE_PAD_X, maxW));
+    const bool selectedRow = style.background.kind != fui::PaintKind::None;
+    const fui::Paint badgeFill =
+        selectedRow ? fui::Paint::solid(fui::Color::White) : fui::Paint::dither(fui::Color::LightGray);
+    const auto radius = static_cast<uint8_t>(badgeH / 2);
+    const fui::Rect badge{text.x, y, badgeW, badgeH};
+    target.fill(badge, badgeFill, radius);
+    target.stroke(badge, style.foreground, 1, radius);
+    target.text(fui::Rect{static_cast<int16_t>(text.x + BADGE_PAD_X), static_cast<int16_t>(y + BADGE_PAD_Y),
+                          static_cast<int16_t>(badgeW - 2 * BADGE_PAD_X), lineH},
+                item.subtitle, smallStyle);
   }
 
   // Progress label above a bar, pinned to the bottom of the cover.
   const int16_t bar = static_cast<int16_t>(text.bottom() - BAR_HEIGHT);
-  const int16_t labelH = target.lineHeight(bodyStyle.font);
+  const int16_t labelH = target.lineHeight(smallStyle.font);
   const fui::Rect labelRect{text.x, static_cast<int16_t>(bar - LINE_GAP - labelH), text.width, labelH};
   const int progress = extra->progress;
   if (progress >= 100) {
-    target.text(labelRect, tr(STR_HOME_FINISHED), bodyStyle);
+    target.text(labelRect, tr(STR_HOME_FINISHED), smallStyle);
   } else if (progress <= 0) {
-    target.text(labelRect, tr(STR_LIBRARY_UNREAD), bodyStyle);
+    target.text(labelRect, tr(STR_LIBRARY_UNREAD), smallStyle);
   } else {
-    target.text(labelRect, tr(STR_LIBRARY_READ_SO_FAR), bodyStyle);
+    target.text(labelRect, tr(STR_LIBRARY_READ_SO_FAR), smallStyle);
     char percent[8];
     snprintf(percent, sizeof(percent), "%d%%", progress);
-    fui::TextStyle right = bodyStyle;
+    fui::TextStyle right = smallStyle;
     right.align = fui::TextAlign::Right;
     target.text(labelRect, percent, right);
   }
