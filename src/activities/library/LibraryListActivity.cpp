@@ -1,6 +1,5 @@
 #include "LibraryListActivity.h"
 
-#include <Bitmap.h>
 #include <BoardConfig.h>
 #include <FreeInkUIIcon.h>
 #include <GfxRenderer.h>
@@ -21,6 +20,7 @@
 #include "RecentBooksStore.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "components/HomeWidgets.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/icons/headerIcons.h"
@@ -882,8 +882,6 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
     // Reused rows carry thumb paths for the old size.
     if (thumbPx != coverThumbPx) winExtras.clear();
     coverThumbPx = thumbPx;
-    rowText = screen.theme().bodyText;
-    rowSmallText = screen.theme().smallText;
   }
   syncTabListViewport(screen, props);
 
@@ -1003,94 +1001,59 @@ bool LibraryListActivity::paintBookRowTrampoline(fui::DrawTarget& target, const 
   return static_cast<const LibraryListActivity*>(ctx)->paintBookRow(target, content, item, style);
 }
 
-bool LibraryListActivity::paintBookRow(fui::DrawTarget& target, const fui::Rect content, const fui::ListItem& item,
-                                       const fui::BoxStyle& style) const {
+bool LibraryListActivity::paintBookRow(fui::DrawTarget&, const fui::Rect content, const fui::ListItem& item,
+                                       const fui::BoxStyle&) const {
   if (groupsCollapsed) return false;
   const RowExtra* extra = extraForEntry(item.actionValue);
   if (!extra) return false;
 
-  constexpr int16_t PAD_Y = COVER_PAD_Y;
-  constexpr int16_t TEXT_GAP = 16;
-  constexpr int16_t LINE_GAP = 4;
-  constexpr int16_t BAR_HEIGHT = 8;
-  const fui::Rect cover{content.x, static_cast<int16_t>(content.y + PAD_Y),
-                        static_cast<int16_t>((content.height - 2 * PAD_Y) * 2 / 3),
-                        static_cast<int16_t>(content.height - 2 * PAD_Y)};
-  // Covers draw through the renderer, so this assumes the target shares its
+  // Same layout as the Shelf home hero card (ShelfHome::drawFeatured). Drawing
+  // goes through the renderer, so this assumes the target shares its
   // coordinates and clip, as the Home cover painters do.
-  bool coverDrawn = false;
-  if (extra->cover == CoverState::Present) {
-    HalFile file;
-    if (Storage.openFileForRead("LIB", extra->thumbPath, file)) {
-      Bitmap bitmap(file);
-      coverDrawn = bitmap.parseHeaders() == BmpReaderError::Ok &&
-                   BaseTheme::drawCoverThumbFill(renderer, bitmap, Rect{cover.x, cover.y, cover.width, cover.height});
-    }
-  }
-  if (!coverDrawn) BaseTheme::drawCoverPlaceholder(renderer, Rect{cover.x, cover.y, cover.width, cover.height});
-  renderer.drawRect(cover.x, cover.y, cover.width, cover.height, true);
+  constexpr int TEXT_GAP = 16;
+  constexpr int COVER_RADIUS = 8;
+  constexpr int TRACK_HEIGHT = 12;
+  const int coverH = content.height - 2 * COVER_PAD_Y;
+  const Rect cover{content.x, content.y + COVER_PAD_Y, coverH * 2 / 3, coverH};
+  RecentBook book;
+  if (extra->cover == CoverState::Present) book.coverBmpPath = extra->thumbPath;
+  homeui::drawCover(renderer, book, coverH, cover, COVER_RADIUS);
 
-  const int16_t textX = static_cast<int16_t>(cover.right() + TEXT_GAP);
-  const fui::Rect text{textX, cover.y, static_cast<int16_t>(content.right() - textX), cover.height};
-  if (text.width <= 0) return true;
+  const int x = cover.x + cover.width + TEXT_GAP;
+  const int w = content.x + content.width - x;
+  if (w <= 0) return true;
+  const int titleH = renderer.getLineHeight(UI_12_FONT_ID);
+  const int smallH = renderer.getLineHeight(UI_10_FONT_ID);
 
-  fui::TextStyle titleStyle = fui::textStyleWithForeground(rowText, style.foreground);
-  titleStyle.bold = true;
-  titleStyle.maxLines = 2;
-  fui::TextStyle smallStyle = fui::textStyleWithForeground(rowSmallText, style.foreground);
-  smallStyle.maxLines = 1;
-
-  int16_t y = text.y;
-  if (item.label) {
-    const int16_t maxH = static_cast<int16_t>(target.lineHeight(titleStyle.font) * titleStyle.maxLines);
-    const int16_t measured = fui::measureWrappedText(target, item.label, titleStyle, text.width).height;
-    const int16_t h = measured < maxH ? measured : maxH;
-    target.text(fui::Rect{text.x, y, text.width, h}, item.label, titleStyle);
-    y = static_cast<int16_t>(y + h + LINE_GAP);
-  }
-  if (item.subtitle) {
-    // Author as an outlined capsule badge; white on the gray selected row so it stays visible.
-    constexpr int16_t BADGE_PAD_X = 10;
-    constexpr int16_t BADGE_PAD_Y = 3;
-    const int16_t lineH = target.lineHeight(smallStyle.font);
-    const int16_t badgeH = static_cast<int16_t>(lineH + 2 * BADGE_PAD_Y);
-    const int16_t textW = target.measureText(smallStyle.font, item.subtitle, smallStyle).width;
-    const int16_t maxW = text.width;
-    const int16_t badgeW = static_cast<int16_t>(std::min<int>(textW + 2 * BADGE_PAD_X, maxW));
-    const bool selectedRow = style.background.kind != fui::PaintKind::None;
-    const fui::Paint badgeFill =
-        selectedRow ? fui::Paint::solid(fui::Color::White) : fui::Paint::dither(fui::Color::LightGray);
-    const auto radius = static_cast<uint8_t>(badgeH / 2);
-    const fui::Rect badge{text.x, y, badgeW, badgeH};
-    target.fill(badge, badgeFill, radius);
-    target.stroke(badge, style.foreground, 1, radius);
-    target.text(fui::Rect{static_cast<int16_t>(text.x + BADGE_PAD_X), static_cast<int16_t>(y + BADGE_PAD_Y),
-                          static_cast<int16_t>(badgeW - 2 * BADGE_PAD_X), lineH},
-                item.subtitle, smallStyle);
-  }
-
-  // Progress label above a bar, pinned to the bottom of the cover.
-  const int16_t bar = static_cast<int16_t>(text.bottom() - BAR_HEIGHT);
-  const int16_t labelH = target.lineHeight(smallStyle.font);
-  const fui::Rect labelRect{text.x, static_cast<int16_t>(bar - LINE_GAP - labelH), text.width, labelH};
+  // Bottom-up inside the cover height: progress, then title and author above.
+  int bottom = cover.y + cover.height - smallH;
   const int progress = extra->progress;
-  if (progress >= 100) {
-    target.text(labelRect, tr(STR_HOME_FINISHED), smallStyle);
-  } else if (progress <= 0) {
-    target.text(labelRect, tr(STR_LIBRARY_UNREAD), smallStyle);
+  if (progress >= 100 || progress <= 0) {
+    renderer.drawText(UI_10_FONT_ID, x, bottom, progress >= 100 ? tr(STR_HOME_FINISHED) : tr(STR_LIBRARY_UNREAD), true);
   } else {
-    target.text(labelRect, tr(STR_LIBRARY_READ_SO_FAR), smallStyle);
     char percent[8];
     snprintf(percent, sizeof(percent), "%d%%", progress);
-    fui::TextStyle right = smallStyle;
-    right.align = fui::TextAlign::Right;
-    target.text(labelRect, percent, right);
+    const int percentW = renderer.getTextWidth(UI_10_FONT_ID, percent, EpdFontFamily::BOLD);
+    const int trackW = w - percentW - 8;
+    if (trackW > 0) {
+      homeui::drawProgressTrack(renderer, Rect{x, bottom + (smallH - TRACK_HEIGHT) / 2, trackW, TRACK_HEIGHT}, progress,
+                                true);
+    }
+    renderer.drawText(UI_10_FONT_ID, x + w - percentW, bottom, percent, true, EpdFontFamily::BOLD);
   }
-  const fui::Rect track{text.x, bar, text.width, BAR_HEIGHT};
-  target.stroke(track, style.foreground, 1, BAR_HEIGHT / 2);
-  const int clamped = progress < 0 ? 0 : (progress > 100 ? 100 : progress);
-  const auto fill = static_cast<int16_t>(text.width * clamped / 100);
-  if (fill > 0) target.fill(fui::Rect{text.x, bar, fill, BAR_HEIGHT}, style.foreground, BAR_HEIGHT / 2);
+  bottom -= 6;
+
+  int y = cover.y;
+  if (item.label) {
+    const int titleLines = std::clamp((bottom - cover.y) / std::max(1, titleH), 1, 2);
+    for (const auto& line : renderer.wrappedText(UI_12_FONT_ID, item.label, w, titleLines, EpdFontFamily::BOLD)) {
+      renderer.drawText(UI_12_FONT_ID, x, y, line.c_str(), true, EpdFontFamily::BOLD);
+      y += titleH;
+    }
+  }
+  if (item.subtitle && y + 2 + smallH <= bottom) {
+    renderer.drawText(UI_10_FONT_ID, x, y + 2, renderer.truncatedText(UI_10_FONT_ID, item.subtitle, w).c_str(), true);
+  }
   return true;
 }
 

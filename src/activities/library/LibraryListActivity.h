@@ -209,10 +209,6 @@ class LibraryListActivity final : public UiTabListActivity {
   std::vector<RowExtra> oldExtras;
   // Thumb height in panel pixels, set from the row geometry.
   int16_t coverThumbPx = 0;
-  // Theme body text for the painter, copied from the screen in buildRows.
-  freeink::ui::TextStyle rowText{};
-  // Theme small text for the author badge and the progress label.
-  freeink::ui::TextStyle rowSmallText{};
   // Books with no cover source or a failed cover this visit, by path hash:
   // not looked up or generated again until the Library is entered again.
   static constexpr size_t MAX_NO_COVER = 32;
