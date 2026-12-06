@@ -1575,7 +1575,7 @@
     document.getElementById('startConversionBtn').style.display = 'none';
     document.getElementById('progress-container').style.display = 'none';
     document.getElementById('progress-fill').style.width = '0%';
-    document.getElementById('progress-fill').style.backgroundColor = '#27ae60';
+    document.getElementById('progress-fill').style.backgroundColor = 'var(--success-color)';
     const convertOptions = document.getElementById('convertOptions');
     if (convertOptions) convertOptions.style.display = 'none';
     document.getElementById('convertInfo').style.display = 'none';
@@ -3711,7 +3711,7 @@ async function uploadFile() {
 
           // Create new File from converted blob
           file = new File([convertedBlob], file.name, { type: 'application/epub+zip' });
-          progressFill.style.backgroundColor = 'var(--success-color)'; // Back to green for upload
+          progressFill.style.backgroundColor = 'var(--success-color)'; // Back to the upload color
           conversionSucceeded = true;
           convOriginalSize = origFileSize;
           convNewSize = convertedBlob.size;

@@ -1,4 +1,4 @@
-/* Brand colors: https://crosspointreader.com/brand */
+/* Brand colors: EchoThai orange (flasher/DESIGN.md). Accent text uses a darker orange for contrast. */
 :root  {
   color-scheme: light;
   --font-color: #1c1917;
@@ -9,16 +9,16 @@
   --border-color: #e7e5e4;
   --control-border: #d6d3d1;
   --muted-color: #706963;
-  --accent-color: #3d6652;
-  --accent-color-10: #f0f5f3;
-  --accent-hover-color: #305240;
+  --accent-color: #c23e00;
+  --accent-color-10: #fff1ea;
+  --accent-hover-color: #9e3200;
   --toggle-bg: #d6d3d1;
   --danger-color: #b42318;
   --danger-hover: #912018;
-  --button-bg: #4a7a62;
-  --button-hover: #3d6652;
+  --button-bg: #fc5000;
+  --button-hover: #d94500;
   --button-text: #fff;
-  --success-color: #3d6652;
+  --success-color: #c23e00;
   --danger-bg: #fef2f2;
   --danger-border: #fecaca;
   --warning-color: #b58e3e;
@@ -982,14 +982,14 @@ body.web-ui  {
     --border-color: #504b45;
     --control-border: #78716c;
     --muted-color: #a8a29e;
-    --accent-color: #8fb9a6;
-    --accent-color-10: #35473d;
-    --accent-hover-color: #b3cfc2;
+    --accent-color: #ff8a4c;
+    --accent-color-10: #4a2b1c;
+    --accent-hover-color: #ffb08a;
     --toggle-bg: #57534e;
-    --button-bg: #8fb9a6;
-    --button-hover: #b3cfc2;
+    --button-bg: #ff8a4c;
+    --button-hover: #ffb08a;
     --button-text: #1c1917;
-    --success-color: #8fb9a6;
+    --success-color: #ff8a4c;
     --danger-color: #fca5a5;
     --danger-hover: #fecaca;
     --danger-bg: #492d2b;
