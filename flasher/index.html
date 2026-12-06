@@ -8,237 +8,268 @@
       name="description"
       content="ติดตั้งเฟิร์มแวร์ EchoThai ลง Metalio E-Ink4-Plus จาก browser อ่านหนังสือไทยออกเสียงได้ในเครื่อง"
     />
-    <meta name="theme-color" content="#fcfaf5" />
+    <meta name="theme-color" content="#E2E2DF" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="fonts/noto-sans-thai-thai.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/kanit-800-thai.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header class="masthead">
-      <div class="wrap">
+      <nav class="navbar" aria-label="เมนูหลัก">
         <a class="wordmark" href="./">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="2.5" width="16" height="19" rx="2.5" />
-            <path d="M8 7.5h8M8 11h8M8 14.5h5" stroke-linecap="round" />
-          </svg>
+          <img src="favicon.svg" width="32" height="32" alt="" />
           EchoThai
         </a>
-        <nav aria-label="ลิงก์">
-          <a href="#listen">ฟังเสียง</a>
-          <a href="#features">ฟีเจอร์</a>
-          <a href="#install">ติดตั้ง</a>
-        </nav>
-      </div>
+        <ul class="nav-links">
+          <li><a href="#listen">ฟังเสียง</a></li>
+          <li><a href="#features">ฟีเจอร์</a></li>
+          <li><a href="#install">ติดตั้ง</a></li>
+          <li><a href="#voice">ไฟล์เสียง</a></li>
+        </ul>
+        <a class="btn btn-sm" href="#install">ติดตั้งเลย</a>
+      </nav>
     </header>
 
     <main>
-      <section class="hero">
-        <div class="wrap hero-text">
-          <div class="hero-meta">
-            <p class="badge">เวอร์ชันล่าสุด <span data-release>—</span></p>
-          </div>
-          <h1>
-            <span class="nb">หนังสือไทย</span> <mark class="nb">อ่านออกเสียง</mark> <span class="nb">ให้ฟังได้ในเครื่อง</span>
-          </h1>
-          <p class="lead">
-            เฟิร์มแวร์ EchoThai สำหรับ <span class="nb">Metalio E-Ink4-Plus</span> เท่านั้น ต่อยอดจาก CrossPoint ภาษาไทย
-            และเพิ่มการอ่านออกเสียงภาษาไทยที่ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต เสียบสาย USB แล้วกดติดตั้งจาก browser ได้เลย
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="hero-title">
+          <span class="nb">หนังสือไทย</span>
+          <span class="nb accent">อ่านออกเสียง</span><span class="nb">ในเครื่อง</span>
+        </h1>
+
+        <div class="tile tile-bone hero-intro">
+          <p class="chip">เวอร์ชันล่าสุด <span data-release></span></p>
+          <p class="hero-lead">
+            เฟิร์มแวร์ EchoThai สำหรับ <span class="nb">Metalio E-Ink4-Plus</span> เท่านั้น
+            อ่านหนังสือไทยออกเสียงด้วยเสียง "ส้มจี๊ด" ที่สร้างในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต
+            ต่อยอดจาก CrossPoint ภาษาไทย
           </p>
-          <div class="hero-buttons">
-            <button class="btn btn-lg" type="button" data-play-first aria-controls="sample-1">
-              <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" />
-              </svg>
-              <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" />
-              </svg>
-              <span data-play-label>ฟังเสียงส้มจี๊ด</span>
+          <a class="btn" href="#install">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+            </svg>
+            <span>ติดตั้งลง <span class="nb">E-Ink4-Plus</span></span>
+          </a>
+        </div>
+
+        <figure class="tile tile-orange player player-hero" data-player data-duration="12.85">
+          <div class="player-head">
+            <button class="play play-xl" type="button" data-play aria-label="เล่นเสียงส้มจี๊ด: บรรยาย">
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" /></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
             </button>
-            <a class="btn btn-lg btn-outline" href="#install">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-              </svg>
-              ติดตั้งเลย
-            </a>
+            <figcaption>
+              <span class="player-title">ฟังเสียงส้มจี๊ด</span>
+              <span class="player-meta">บรรยาย · <span data-time>0:13</span></span>
+            </figcaption>
           </div>
-        </div>
+          <div class="wave" data-levels="07576746857665654465765002748868785567666465758554720076556676665575646566549500"></div>
+          <blockquote class="player-text">
+            <p><span data-at="0">ฝนตกปรอยๆ ตั้งแต่เช้า เสียงหยดน้ำกระทบหลังคาสังกะสีดังเป็นจังหวะ</span>
+              <span data-at="4">แม่นั่งอยู่ริมหน้าต่าง มือหนึ่งถือแก้วชาร้อน อีกมือพลิกหน้าหนังสือเล่มเก่าอย่างช้าๆ</span>
+              <span data-at="8.45">บางครั้งความสุขก็ไม่ได้อยู่ที่ไหนไกล แค่มีเวลาเงียบๆ ให้ตัวเองสักชั่วโมงก็พอ</span></p>
+          </blockquote>
+          <audio id="sample-1" aria-label="ตัวอย่างเสียงส้มจี๊ด: บรรยาย" controls preload="none" data-sample src="audio/th-rain.mp3"></audio>
+        </figure>
 
-        <div class="wrap">
-          <div class="stage" id="listen">
-            <figure class="screen stage-screen">
-              <img src="images/readaloud.png" width="684" height="1216" alt="หน้าจอตอนอ่านออกเสียง: ประโยคที่กำลังอ่านมีแถบไฮไลต์ และแถบควบคุมเล่น หยุด ความเร็ว" />
-            </figure>
-            <div class="samples">
-              <h2>ฟังเสียงจริง</h2>
-              <p class="samples-lead">ทุกคลิปสร้างจากไฟล์เสียงและตัวแปลงข้อความชุดเดียวกับที่ใช้ในเครื่อง</p>
-              <figure class="sample">
-                <figcaption><span class="sample-tag">ส้มจี๊ด</span> บรรยาย</figcaption>
-                <blockquote>
-                  <p>ฝนตกปรอยๆ ตั้งแต่เช้า เสียงหยดน้ำกระทบหลังคาสังกะสีดังเป็นจังหวะ
-                    แม่นั่งอยู่ริมหน้าต่าง มือหนึ่งถือแก้วชาร้อน อีกมือพลิกหน้าหนังสือเล่มเก่าอย่างช้าๆ
-                    บางครั้งความสุขก็ไม่ได้อยู่ที่ไหนไกล แค่มีเวลาเงียบๆ ให้ตัวเองสักชั่วโมงก็พอ</p>
-                </blockquote>
-                <audio id="sample-1" aria-label="ตัวอย่างเสียงส้มจี๊ด: บรรยาย" controls preload="none" data-sample src="audio/th-rain.mp3"></audio>
-              </figure>
-              <figure class="sample">
-                <figcaption><span class="sample-tag">ส้มจี๊ด</span> บทสนทนา</figcaption>
-                <blockquote>
-                  <p>"เธอจะไปจริงๆ เหรอ" น้องสาวถามเสียงเบา
-                    "ไปสิ ฉันรอวันนี้มานานแล้ว" พี่ชายตอบพลางยิ้ม
-                    "แล้วอย่าลืมโทรกลับมาบ้างนะ ทุกคนจะคิดถึง"</p>
-                </blockquote>
-                <audio aria-label="ตัวอย่างเสียงส้มจี๊ด: บทสนทนา" controls preload="none" data-sample src="audio/th-dialogue.mp3"></audio>
-              </figure>
-              <figure class="sample">
-                <figcaption><span class="sample-tag">nu-en</span> หนังสือภาษาอังกฤษ</figcaption>
-                <blockquote lang="en">
-                  <p>The old library stood at the end of a quiet street.
-                    Every morning, the light came through the tall windows and fell across the empty tables.
-                    She liked to arrive early, before anyone else, and choose a book at random.</p>
-                </blockquote>
-                <audio aria-label="ตัวอย่างเสียงภาษาอังกฤษ nu-en" controls preload="none" data-sample src="audio/en-library.mp3"></audio>
-              </figure>
-              <p class="samples-note">เสียงส้มจี๊ดใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">CC BY-NC-ND 4.0</a>
-                เสียง nu-en ใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">Apache-2.0</a></p>
-            </div>
+        <figure class="tile tile-violet hero-device">
+          <div class="device-art">
+            <img src="images/readaloud.png" width="684" height="1216" alt="หน้าจอตอนอ่านออกเสียง: ประโยคที่กำลังอ่านมีแถบไฮไลต์ และแถบควบคุมเล่น หยุด ความเร็ว" />
           </div>
-        </div>
+        </figure>
       </section>
 
-      <section class="features" id="features" aria-labelledby="features-title">
-        <div class="wrap">
-          <div class="install-head">
-            <h2 id="features-title">ทำอะไรได้บ้าง</h2>
-            <p>นอกจากอ่านออกเสียง EchoThai ยังมีทุกอย่างของ CrossPoint ภาษาไทย</p>
-          </div>
+      <section class="section listen" id="listen" aria-labelledby="listen-title">
+        <div class="section-head">
+          <h2 id="listen-title">ฟังเสียงจริง</h2>
+          <p>ทุกคลิปสร้างจากไฟล์เสียงและตัวแปลงข้อความชุดเดียวกับที่ใช้ในเครื่อง ประโยคที่กำลังอ่านขึ้นไฮไลต์แบบเดียวกับบนจอ</p>
+        </div>
+        <div class="listen-grid">
+          <figure class="tile tile-violet player" data-player data-duration="7.73">
+            <div class="player-head">
+              <button class="play" type="button" data-play aria-label="เล่นเสียงส้มจี๊ด: บทสนทนา">
+                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" /></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+              </button>
+              <figcaption>
+                <span class="player-title">ส้มจี๊ด</span>
+                <span class="player-meta">บทสนทนา · <span data-time>0:08</span></span>
+              </figcaption>
+            </div>
+            <div class="wave" data-levels="03868456666548252649851000092546887656664367536566400000769773667667552651553000"></div>
+            <blockquote class="player-text">
+              <p><span data-at="0">"เธอจะไปจริงๆ เหรอ" น้องสาวถามเสียงเบา</span>
+                <span data-at="2.4">"ไปสิ ฉันรอวันนี้มานานแล้ว" พี่ชายตอบพลางยิ้ม</span>
+                <span data-at="5.2">"แล้วอย่าลืมโทรกลับมาบ้างนะ ทุกคนจะคิดถึง"</span></p>
+            </blockquote>
+            <audio aria-label="ตัวอย่างเสียงส้มจี๊ด: บทสนทนา" controls preload="none" data-sample src="audio/th-dialogue.mp3"></audio>
+          </figure>
 
-          <div class="feature-rows">
-            <article class="feature-row">
-              <figure class="screen">
-                <img src="images/readaloud-speed.png" width="684" height="1216" alt="แผงปรับความเร็วการอ่านออกเสียง 0.8x ถึง 1.3x" loading="lazy" />
-              </figure>
-              <div>
-                <h3>ฟังไป อ่านตามไป</h3>
-                <p>ประโยคที่กำลังอ่านมีแถบไฮไลต์ เปลี่ยนหน้าเองเมื่ออ่านจบหน้า ปรับความเร็วได้ 0.8x ถึง 1.3x โดยเสียงไม่แหลมหรือทุ้มลง
-                  ข้ามประโยคและปรับระดับเสียงด้วยปุ่มข้างเครื่อง</p>
-              </div>
-            </article>
-            <article class="feature-row">
-              <figure class="screen">
-                <img src="images/library.png" width="684" height="1216" alt="คลังหนังสือ: แต่ละเล่มมีปกและความคืบหน้าการอ่าน" loading="lazy" />
-              </figure>
-              <div>
-                <h3>คลังหนังสือมีปก</h3>
-                <p>หนังสือแต่ละเล่มแสดงปก ชื่อผู้แต่ง และอ่านไปแล้วกี่เปอร์เซ็นต์ หาเล่มที่อ่านค้างได้ในแวบเดียว</p>
-              </div>
-            </article>
-            <article class="feature-row">
-              <figure class="screen">
-                <img src="images/readaloud-screenoff.png" width="684" height="1216" alt="หน้าจอตอนฟังแบบปิดจอ: ปกหนังสือบนพื้นดำ ชื่อเรื่อง ความคืบหน้า และข้อความกำลังอ่านออกเสียง" loading="lazy" />
-              </figure>
-              <div>
-                <h3>ฟังตอนปิดจอ</h3>
-                <p>กดปุ่ม Power ระหว่างอ่านออกเสียง จอค่อยๆ เปลี่ยนเป็นปกหนังสือบนพื้นดำและไฟหน้าจอดับ แต่เสียงยังอ่านต่อ ประหยัดแบต</p>
-              </div>
-            </article>
-          </div>
+          <figure class="tile tile-ink player" data-player data-duration="10.82">
+            <div class="player-head">
+              <button class="play" type="button" data-play aria-label="เล่นเสียงภาษาอังกฤษ nu-en">
+                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" /></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+              </button>
+              <figcaption>
+                <span class="player-title">nu-en</span>
+                <span class="player-meta">หนังสือภาษาอังกฤษ · <span data-time>0:11</span></span>
+              </figcaption>
+            </div>
+            <div class="wave" data-levels="36584423354209322000425414723122933325728242131000036136433221543360333254421000"></div>
+            <blockquote class="player-text" lang="en">
+              <p><span data-at="0">The old library stood at the end of a quiet street.</span>
+                <span data-at="2.55">Every morning, the light came through the tall windows and fell across the empty tables.</span>
+                <span data-at="6.7">She liked to arrive early, before anyone else, and choose a book at random.</span></p>
+            </blockquote>
+            <audio aria-label="ตัวอย่างเสียงภาษาอังกฤษ nu-en" controls preload="none" data-sample src="audio/en-library.mp3"></audio>
+          </figure>
+        </div>
+        <p class="fine">เสียงส้มจี๊ดใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">CC BY-NC-ND 4.0</a>
+          · เสียง nu-en ใช้ไลเซนส์ <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">Apache-2.0</a></p>
+      </section>
 
-          <ul class="feature-list">
-            <li><strong>หนังสือภาษาอังกฤษ</strong>อ่านด้วยเสียงภาษาอังกฤษ nu-en เลือกเสียงให้เองตามภาษาของหนังสือ หรือเลือกเองรายเล่ม</li>
-            <li><strong>กดค้างเพื่อเริ่มฟัง</strong>ระหว่างอ่าน กดปุ่มลัดค้างไว้ เครื่องเริ่มอ่านออกเสียงทันที (ค่าเริ่มต้นของเครื่องที่ติดตั้งใหม่ เปลี่ยนได้ในการตั้งค่าปุ่มลัด)</li>
-            <li><strong>ไม่ต้องใช้เน็ต</strong>เสียงสร้างในเครื่องทั้งหมด ไม่ส่งข้อความในหนังสือไปที่ไหน</li>
+      <section class="section features" id="features" aria-labelledby="features-title">
+        <div class="section-head">
+          <h2 id="features-title">ทำอะไรได้บ้าง</h2>
+          <p>นอกจากอ่านออกเสียง EchoThai ยังมีทุกอย่างของ CrossPoint ภาษาไทย</p>
+        </div>
+
+        <article class="feature">
+          <div class="tile tile-bone feature-text">
+            <h3>ฟังไป อ่านตามไป</h3>
+            <p>ประโยคที่กำลังอ่านมีแถบไฮไลต์ เปลี่ยนหน้าเองเมื่ออ่านจบหน้า ปรับความเร็วได้ 0.8x ถึง 1.3x โดยเสียงไม่แหลมหรือทุ้มลง
+              ข้ามประโยคและปรับระดับเสียงด้วยปุ่มข้างเครื่อง</p>
+          </div>
+          <figure class="tile tile-orange feature-art">
+            <div class="device-art">
+              <img src="images/readaloud-speed.png" width="684" height="1216" alt="แผงปรับความเร็วการอ่านออกเสียง 0.8x ถึง 1.3x" loading="lazy" />
+            </div>
+          </figure>
+        </article>
+
+        <article class="feature feature-flip">
+          <div class="tile tile-bone feature-text">
+            <h3>คลังหนังสือมีปก</h3>
+            <p>หนังสือแต่ละเล่มแสดงปก ชื่อผู้แต่ง และอ่านไปแล้วกี่เปอร์เซ็นต์ หาเล่มที่อ่านค้างได้ในแวบเดียว</p>
+          </div>
+          <figure class="tile tile-violet feature-art">
+            <div class="device-art">
+              <img src="images/library.png" width="684" height="1216" alt="คลังหนังสือ: แต่ละเล่มมีปกและความคืบหน้าการอ่าน" loading="lazy" />
+            </div>
+          </figure>
+        </article>
+
+        <article class="feature">
+          <div class="tile tile-bone feature-text">
+            <h3>ฟังตอนปิดจอ</h3>
+            <p>กดปุ่ม Power ระหว่างอ่านออกเสียง จอค่อยๆ เปลี่ยนเป็นปกหนังสือบนพื้นดำและไฟหน้าจอดับ แต่เสียงยังอ่านต่อ ประหยัดแบต</p>
+          </div>
+          <figure class="tile tile-ink feature-art">
+            <div class="device-art">
+              <img src="images/readaloud-screenoff.png" width="684" height="1216" alt="หน้าจอตอนฟังแบบปิดจอ: ปกหนังสือบนพื้นดำ ชื่อเรื่อง ความคืบหน้า และข้อความกำลังอ่านออกเสียง" loading="lazy" />
+            </div>
+          </figure>
+        </article>
+
+        <ul class="tile tile-ink facts">
+          <li><strong>หนังสือภาษาอังกฤษ</strong>อ่านด้วยเสียงภาษาอังกฤษ nu-en เลือกเสียงให้เองตามภาษาของหนังสือ หรือเลือกเองรายเล่ม</li>
+          <li><strong>กดค้างเพื่อเริ่มฟัง</strong>ระหว่างอ่าน กดปุ่มลัดค้างไว้ เครื่องเริ่มอ่านออกเสียงทันที (ค่าเริ่มต้นของเครื่องที่ติดตั้งใหม่ เปลี่ยนได้ในการตั้งค่าปุ่มลัด)</li>
+          <li><strong>ไม่ต้องใช้เน็ต</strong>เสียงสร้างในเครื่องทั้งหมด ไม่ส่งข้อความในหนังสือไปที่ไหน</li>
+        </ul>
+
+        <div class="tile tile-bone themes">
+          <h3>ธีมหน้า Home 4 แบบ</h3>
+          <ul class="theme-row">
+            <li>
+              <div class="device-art">
+                <img src="images/home-ledger.png" width="684" height="1216" alt="หน้า Home ธีม Ledger: หนังสือเล่มปัจจุบันและหนังสือล่าสุดพร้อมความคืบหน้า" loading="lazy" />
+              </div>
+              <span>Ledger</span>
+            </li>
+            <li>
+              <div class="device-art">
+                <img src="images/home-calendar.png" width="684" height="1216" alt="หน้า Home ธีม Calendar: นาฬิกาตัวเลขจุด เวลาอ่านวันนี้ และปฏิทินเดือนที่วงกลมเข้มตามเวลาอ่าน" loading="lazy" />
+              </div>
+              <span>Calendar</span>
+            </li>
+            <li>
+              <div class="device-art">
+                <img src="images/home-shelf.png" width="684" height="1216" alt="หน้า Home ธีม Shelf: หนังสือเล่มปัจจุบัน ปกหนังสือที่อ่านล่าสุด และตารางเวลาอ่าน 30 วัน" loading="lazy" />
+              </div>
+              <span>Shelf</span>
+            </li>
+            <li>
+              <div class="device-art">
+                <img src="images/home-today.png" width="684" height="1216" alt="หน้า Home ธีม Today: กราฟเวลาอ่าน 7 วันล่าสุด" loading="lazy" />
+              </div>
+              <span>Today</span>
+            </li>
           </ul>
-
-          <div class="fan">
-            <figure class="screen fan-side fan-left">
-              <img src="images/home-ledger.png" width="684" height="1216" alt="หน้า Home ธีม Ledger: หนังสือเล่มปัจจุบันและหนังสือล่าสุดพร้อมความคืบหน้า" loading="lazy" />
-            </figure>
-            <figure class="screen fan-center fan-center-left">
-              <img src="images/home-calendar.png" width="684" height="1216" alt="หน้า Home ธีม Calendar: นาฬิกาตัวเลขจุด เวลาอ่านวันนี้ และปฏิทินเดือนที่วงกลมเข้มตามเวลาอ่าน" loading="lazy" />
-            </figure>
-            <figure class="screen fan-center fan-center-right">
-              <img src="images/home-shelf.png" width="684" height="1216" alt="หน้า Home ธีม Shelf: หนังสือเล่มปัจจุบัน ปกหนังสือที่อ่านล่าสุด และตารางเวลาอ่าน 30 วัน" loading="lazy" />
-            </figure>
-            <figure class="screen fan-side fan-right">
-              <img src="images/home-today.png" width="684" height="1216" alt="หน้า Home ธีม Today: กราฟเวลาอ่าน 7 วันล่าสุด" loading="lazy" />
-            </figure>
-            <p class="fan-caption">ธีมหน้า Home 4 แบบ <span>Ledger · Calendar · Shelf · Today</span></p>
-          </div>
         </div>
       </section>
 
-      <section class="install" id="install" aria-labelledby="install-title">
-        <div class="wrap">
-          <div class="install-head">
-            <h2 id="install-title">ติดตั้งในคลิกเดียว</h2>
-            <p>ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ การตั้งค่าและหนังสือในเครื่องยังอยู่ครบ</p>
-          </div>
+      <section class="section install" id="install" aria-labelledby="install-title">
+        <div class="section-head">
+          <h2 id="install-title">ติดตั้งในคลิกเดียว</h2>
+          <p>ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ การตั้งค่าและหนังสือในเครื่องยังอยู่ครบ</p>
+        </div>
 
-          <ol class="steps">
-            <li><strong>เสียบสาย USB-C</strong>ต่อ E-Ink4-Plus กับคอมพิวเตอร์ แล้วเปิดเครื่อง</li>
-            <li><strong>กดติดตั้ง</strong>ที่ปุ่มด้านล่าง</li>
-            <li><strong>เลือกพอร์ตแล้วรอ</strong>ประมาณ 1–2 นาที ห้ามถอดสายระหว่างนั้น</li>
-          </ol>
-
-          <aside class="ota-note" aria-labelledby="ota-title">
-            <span class="ota-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 8.8a15 15 0 0 1 20 0M5 12.4a10 10 0 0 1 14 0M8.5 15.9a5 5 0 0 1 7 0" />
-                <circle cx="12" cy="19.5" r="1" fill="currentColor" />
-              </svg>
-            </span>
-            <div>
-              <h3 id="ota-title"><span class="nb">ติดตั้งครั้งเดียว</span> <span class="nb">ครั้งต่อไป</span><span class="nb">อัปเดตผ่าน Wi-Fi</span></h3>
-              <p>บนเครื่อง ไปที่ Settings → General → ตรวจหาอัปเดต เครื่องจะดาวน์โหลด EchoThai รุ่นใหม่เอง ไม่ต้องเสียบสาย</p>
-              <p class="ota-warn">เครื่องที่ยังเป็น CrossPoint ภาษาไทย ให้ลง EchoThai จากหน้านี้ก่อน เพราะการตรวจหาอัปเดตบน CrossPoint ภาษาไทยจะได้ CrossPoint ภาษาไทยรุ่นใหม่ ไม่ใช่ EchoThai</p>
+        <div class="install-grid">
+          <article class="tile tile-ink flash-card" id="install-eink4plus" aria-labelledby="eink4plus-title" data-flash data-name="E-Ink4-Plus">
+            <div class="flash-main">
+              <div class="flash-head">
+                <p class="chip chip-mono">ESP32-S31 · 684 × 1216</p>
+                <h3 id="eink4plus-title">ติดตั้งลง <span class="nb">Metalio E-Ink4-Plus</span></h3>
+                <p>รุ่นเดียวที่ EchoThai รองรับ เมนูมีภาษาไทยและอังกฤษ</p>
+              </div>
+              <ol class="steps">
+                <li><strong>เสียบสาย USB-C</strong>ต่อ E-Ink4-Plus กับคอมพิวเตอร์ แล้วเปิดเครื่อง</li>
+                <li><strong>กดติดตั้ง</strong>ที่ปุ่มด้านล่าง</li>
+                <li><strong>เลือกพอร์ตแล้วรอ</strong>ประมาณ 1–2 นาที ห้ามถอดสายระหว่างนั้น</li>
+              </ol>
+              <button class="btn btn-xl" data-flash-start>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v10M8 9l4 4 4-4M6 21h12a2 2 0 0 0 2-2v-3H4v3a2 2 0 0 0 2 2Z" />
+                </svg>
+                <span>ติดตั้งลง <span class="nb">E-Ink4-Plus</span></span>
+              </button>
+              <p class="unsupported" data-flash-unsupported hidden>browser นี้ติดตั้งผ่าน USB ไม่ได้ เปิดหน้านี้ด้วย Chrome หรือ Edge บนคอมพิวเตอร์ (ผ่าน https) หรืออัปเดตผ่าน SD card ด้านล่าง</p>
+              <div class="release-info" data-release-info hidden></div>
+              <details class="sd" data-sd hidden>
+                <summary>flash ผ่าน USB ไม่ได้? อัปเดตผ่าน SD&nbsp;card</summary>
+                <ol>
+                  <li>ใช้ได้กับเครื่องที่ลง CrossPoint ภาษาไทยหรือ EchoThai ไว้แล้วเท่านั้น ดาวน์โหลดไฟล์เฟิร์มแวร์ ไฟล์จะชื่อ <code>firmware.bin</code></li>
+                  <li>คัดลอกไปไว้ที่ root ของ SD card แล้วใส่การ์ดกลับเข้าเครื่อง</li>
+                  <li>บนเครื่อง ไปที่ Settings → General → SD Card Firmware Update</li>
+                </ol>
+                <a class="btn btn-outline" data-sd-download download="firmware.bin">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+                  </svg>
+                  ดาวน์โหลด firmware.bin
+                </a>
+              </details>
             </div>
+            <div class="flash-art" aria-hidden="true">
+              <div class="device-art">
+                <img src="images/home-calendar.png" width="684" height="1216" alt="" loading="lazy" />
+              </div>
+            </div>
+          </article>
+
+          <aside class="tile tile-violet ota" aria-labelledby="ota-title">
+            <svg class="ota-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 8.8a15 15 0 0 1 20 0M5 12.4a10 10 0 0 1 14 0M8.5 15.9a5 5 0 0 1 7 0" />
+              <circle cx="12" cy="19.5" r="1" fill="currentColor" />
+            </svg>
+            <h3 id="ota-title"><span class="nb">ติดตั้งครั้งเดียว</span> <span class="nb">ครั้งต่อไป</span><span class="nb">อัปเดตผ่าน Wi-Fi</span></h3>
+            <p>บนเครื่อง ไปที่ Settings → General → ตรวจหาอัปเดต เครื่องจะดาวน์โหลด EchoThai รุ่นใหม่เอง ไม่ต้องเสียบสาย</p>
+            <p class="ota-warn">เครื่องที่ยังเป็น CrossPoint ภาษาไทย ให้ลง EchoThai จากหน้านี้ก่อน เพราะการตรวจหาอัปเดตบน CrossPoint ภาษาไทยจะได้ CrossPoint ภาษาไทยรุ่นใหม่ ไม่ใช่ EchoThai</p>
           </aside>
 
-          <div class="devices">
-            <article class="device" id="install-eink4plus" aria-labelledby="eink4plus-title" data-flash data-name="E-Ink4-Plus">
-              <div class="device-top">
-                <div class="device-text">
-                  <h3 id="eink4plus-title"><span class="nb">Metalio E-Ink4-Plus</span></h3>
-                  <p class="chip">ESP32-S31 · 684 × 1216</p>
-                  <p>รุ่นเดียวที่ EchoThai รองรับ เมนูมีภาษาไทยและอังกฤษ</p>
-                </div>
-                <div class="device-pair">
-                  <figure class="screen pair-back">
-                    <img src="images/home-shelf.png" width="684" height="1216" alt="E-Ink4-Plus หน้า Home ธีม Shelf" loading="lazy" />
-                  </figure>
-                  <figure class="screen pair-front">
-                    <img src="images/home-calendar.png" width="684" height="1216" alt="E-Ink4-Plus หน้า Home ธีม Calendar" loading="lazy" />
-                  </figure>
-                </div>
-              </div>
-              <div class="device-body">
-                <div class="release-info" data-release-info hidden></div>
-                <button class="btn btn-lg" data-flash-start>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 3v10M8 9l4 4 4-4M6 21h12a2 2 0 0 0 2-2v-3H4v3a2 2 0 0 0 2 2Z" />
-                  </svg>
-                  ติดตั้งลง <span class="nb">E-Ink4-Plus</span>
-                </button>
-                <p class="unsupported" data-flash-unsupported hidden>browser นี้ติดตั้งผ่าน USB ไม่ได้ เปิดหน้านี้ด้วย Chrome หรือ Edge บนคอมพิวเตอร์ (ผ่าน https) หรืออัปเดตผ่าน SD card ด้านล่าง</p>
-                <details class="sd" data-sd hidden>
-                  <summary>flash ผ่าน USB ไม่ได้? อัปเดตผ่าน SD&nbsp;card</summary>
-                  <ol>
-                    <li>ใช้ได้กับเครื่องที่ลง CrossPoint ภาษาไทยหรือ EchoThai ไว้แล้วเท่านั้น ดาวน์โหลดไฟล์เฟิร์มแวร์ ไฟล์จะชื่อ <code>firmware.bin</code></li>
-                    <li>คัดลอกไปไว้ที่ root ของ SD card แล้วใส่การ์ดกลับเข้าเครื่อง</li>
-                    <li>บนเครื่อง ไปที่ Settings → General → SD Card Firmware Update</li>
-                  </ol>
-                  <a class="btn btn-outline" data-sd-download download="firmware.bin">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-                    </svg>
-                    ดาวน์โหลด firmware.bin
-                  </a>
-                </details>
-              </div>
-            </article>
-          </div>
-
-          <div class="after">
+          <div class="tile tile-bone after">
             <h3>หลังติดตั้งเสร็จ</h3>
             <ol>
               <li>ไปที่ Settings → General → Language แล้วเลือก <strong>ไทย</strong></li>
@@ -246,36 +277,38 @@
               <li>ใส่ไฟล์เสียงลง SD card ตามหัวข้อด้านล่าง เพื่อใช้การอ่านออกเสียง</li>
             </ol>
           </div>
+        </div>
 
-          <div class="after voice" id="voice">
+        <div class="tile tile-orange voice" id="voice">
+          <div class="voice-head">
             <h3>ไฟล์เสียงสำหรับอ่านออกเสียง</h3>
-            <p>ไฟล์เสียงแจกแยกจากเฟิร์มแวร์ ใส่ลง SD card เองครั้งเดียว ใน zip มีทั้งเสียงไทย "ส้มจี๊ด" และเสียงภาษาอังกฤษ nu-en สำหรับหนังสือภาษาอังกฤษ</p>
-            <ol>
-              <li>ดาวน์โหลดไฟล์ zip ด้านล่าง แล้วแตกไฟล์</li>
-              <li>คัดลอกโฟลเดอร์ <code>voice</code> ไปไว้ที่ root ของ SD card ให้ได้ <code>/voice/somjeed.vtts</code>
-                ถ้าการ์ดมีโฟลเดอร์ <code>voice</code> อยู่แล้ว ให้คัดลอกเฉพาะไฟล์ข้างในลงไป (บน Mac การลากทั้งโฟลเดอร์ไปทับจะลบไฟล์เดิม)
-                หรืออัปโหลดผ่าน Wi-Fi: เปิดเมนู <strong class="nb">ถ่ายโอนไฟล์</strong> บนเครื่อง แล้วเปิดหน้าเว็บที่เครื่องแสดง สร้างโฟลเดอร์ <code>voice</code> แล้วอัปโหลดทุกไฟล์ใน zip ลงไป</li>
-              <li>เปิดหนังสือ แล้วเลือก <strong>อ่านออกเสียง</strong> จากเมนู</li>
-            </ol>
-            <a class="btn btn-outline" href="https://github.com/thaitop/echothai/releases/download/voice-1/echothai-voice.zip">
+            <p>แจกแยกจากเฟิร์มแวร์ ใส่ลง SD card เองครั้งเดียว ใน zip มีทั้งเสียงไทย "ส้มจี๊ด" และเสียงภาษาอังกฤษ nu-en</p>
+            <a class="btn btn-ink" href="https://github.com/thaitop/echothai/releases/download/voice-1/echothai-voice.zip">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
               </svg>
               ดาวน์โหลดไฟล์เสียง (zip)
             </a>
-            <p class="voice-license">ไฟล์เสียงไม่ใช่ GPLv3 เสียงส้มจี๊ดใช้ไลเซนส์ CC BY-NC-ND 4.0: ใช้ได้ และส่งต่อได้ถ้าไม่ดัดแปลง ไม่ใช้เชิงการค้า และให้เครดิต
-              <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">อ่านเงื่อนไข</a>
-              ตารางคำภาษาอังกฤษ <code>th_en.bin</code> ใช้ไลเซนส์ CC BY 4.0
-              <a href="https://github.com/thaitop/echothai/blob/main/licenses/th-en-table.md">อ่านเงื่อนไข</a>
-              เสียง nu-en ใช้ไลเซนส์ Apache-2.0 และพจนานุกรมออกเสียง <code>lex_en.bin</code> มาจาก CMU Pronouncing Dictionary (BSD 2-clause)
-              <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">อ่านเงื่อนไข</a></p>
           </div>
+          <ol class="voice-steps">
+            <li>ดาวน์โหลดไฟล์ zip แล้วแตกไฟล์</li>
+            <li>คัดลอกโฟลเดอร์ <code>voice</code> ไปไว้ที่ root ของ SD card ให้ได้ <code>/voice/somjeed.vtts</code>
+              ถ้าการ์ดมีโฟลเดอร์ <code>voice</code> อยู่แล้ว ให้คัดลอกเฉพาะไฟล์ข้างในลงไป (บน Mac การลากทั้งโฟลเดอร์ไปทับจะลบไฟล์เดิม)
+              หรืออัปโหลดผ่าน Wi-Fi: เปิดเมนู <strong class="nb">ถ่ายโอนไฟล์</strong> บนเครื่อง แล้วเปิดหน้าเว็บที่เครื่องแสดง สร้างโฟลเดอร์ <code>voice</code> แล้วอัปโหลดทุกไฟล์ใน zip ลงไป</li>
+            <li>เปิดหนังสือ แล้วเลือก <strong>อ่านออกเสียง</strong> จากเมนู</li>
+          </ol>
+          <p class="voice-license">ไฟล์เสียงไม่ใช่ GPLv3 เสียงส้มจี๊ดใช้ไลเซนส์ CC BY-NC-ND 4.0: ใช้ได้ และส่งต่อได้ถ้าไม่ดัดแปลง ไม่ใช้เชิงการค้า และให้เครดิต
+            <a href="https://github.com/thaitop/echothai/blob/main/licenses/somjeed-voice.md">อ่านเงื่อนไข</a>
+            ตารางคำภาษาอังกฤษ <code>th_en.bin</code> ใช้ไลเซนส์ CC BY 4.0
+            <a href="https://github.com/thaitop/echothai/blob/main/licenses/th-en-table.md">อ่านเงื่อนไข</a>
+            เสียง nu-en ใช้ไลเซนส์ Apache-2.0 และพจนานุกรมออกเสียง <code>lex_en.bin</code> มาจาก CMU Pronouncing Dictionary (BSD 2-clause)
+            <a href="https://github.com/thaitop/echothai/blob/main/licenses/en-voice.md">อ่านเงื่อนไข</a></p>
         </div>
       </section>
     </main>
 
-    <section class="disclaimer" aria-labelledby="disclaimer-title">
-      <div class="wrap">
+    <footer class="footer">
+      <section class="tile tile-bone disclaimer" aria-labelledby="disclaimer-title">
         <h2 id="disclaimer-title">ข้อควรทราบ</h2>
         <ul>
           <li>เฟิร์มแวร์นี้แจกให้ใช้ตามสภาพ ไม่มีการรับประกันใดๆ การติดตั้งเป็นความรับผิดชอบของผู้ใช้เอง</li>
@@ -284,11 +317,9 @@
             <a class="nb" href="https://thaitop.github.io/crosspoint-thai/#install-eink4plus">web flasher ของ CrossPoint ภาษาไทย</a>
           </li>
         </ul>
-      </div>
-    </section>
-
-    <footer class="colophon">
-      <div class="wrap">
+      </section>
+      <div class="tile tile-ink colophon">
+        <p class="colophon-mark">EchoThai</p>
         <p>
           EchoThai เป็นซอฟต์แวร์เสรีภายใต้ GPLv3 ไม่มีการรับประกัน ต่อยอดจาก CrossPoint (MIT)
           ไฟล์เสียงอ่านออกเสียงใช้ไลเซนส์แยก (ส้มจี๊ด CC BY-NC-ND 4.0, เสียงภาษาอังกฤษ Apache-2.0)
@@ -308,6 +339,12 @@
       <div data-view></div>
     </dialog>
 
+    <script>
+      const masthead = document.querySelector(".masthead");
+      const onScroll = () => masthead.classList.toggle("is-scrolled", scrollY > 24);
+      addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    </script>
     <script type="module" src="flasher.js"></script>
     <script type="module" src="samples.js"></script>
   </body>
