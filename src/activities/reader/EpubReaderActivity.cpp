@@ -29,6 +29,7 @@
 #include <functional>
 #include <iterator>
 #include <limits>
+#include <utility>
 
 #include "../../util/BookmarkFile.h"
 #include "BookFontSystem.h"
@@ -2311,6 +2312,19 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   readAloudHighlightSpine = -1;
   readAloudHighlightPage = -1;
 #endif
+  // Closing an overlay redraws the same page: keep it FAST and out of the
+  // HALF refresh cycle, like the snapshot restore it replaces. A requested
+  // manual refresh still wins.
+  struct RefreshCycleKeep {
+    int& count;
+    int saved;
+    bool keep;
+    ~RefreshCycleKeep() {
+      if (keep) count = saved;
+    }
+  } refreshCycleKeep{pagesUntilFullRefresh, pagesUntilFullRefresh,
+                     std::exchange(overlayCloseRedraw, false) && !manualRefreshPending};
+  if (refreshCycleKeep.keep) pagesUntilFullRefresh = std::numeric_limits<int>::max();
   // An image page leaves the next render a HALF base; a highlight moving on the
   // same image page would then flash on every sentence.
   const bool cleanImageBasePending = manualRefreshPending || (pagesUntilFullRefresh <= 1 && !highlightRedraw);
@@ -2327,6 +2341,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
       renderer.grayscaleCapabilities(HalDisplay::GrayscaleMode::Absolute).supported();
   const auto grayscale = renderer.grayscaleCapabilities(absoluteImageGrayscale ? HalDisplay::GrayscaleMode::Absolute
                                                                                : HalDisplay::GrayscaleMode::Overlay);
+  pageShownWithGrays = needsAnyGrayscale && grayscale.supported();
   const bool tiledGrayscale = needsAnyGrayscale && grayscale.stripUploads;
   // Paper Mono only (no other panel combines): defer the B/W base activation so
   // the gray planes join it in a single waveform. Displaying the base
@@ -3006,14 +3021,17 @@ void EpubReaderActivity::openOverlay(Overlay target) {
   }
 }
 
-// Grayscale panels re-render to restore AA; other boards restore the B/W snapshot.
+// Xteink-class panels, and any page shown with grays, re-render to restore
+// them; otherwise the B/W snapshot is restored.
 void EpubReaderActivity::closeOverlayToPage() {
   mappedInput.resetHomeButtonInput();
   overlay = Overlay::None;
   overlayPopup.dismiss();  // an option picker cannot outlive its panel
   toolbarUi.reset();       // ~1 KB of interaction table + props, only needed while open
   if (BoardConfig::isEegoA4()) pagesUntilFullRefresh = 1;
-  if (!xteinkClassPanel() && overlayPageStored) {
+  // The snapshot is black and white only, so a page shown with grays (images,
+  // anti-aliased text) is re-rendered to get them back.
+  if (!xteinkClassPanel() && overlayPageStored && !pageShownWithGrays) {
     RenderLock lock;  // the render task shares the framebuffer
     settleOverlayRefresh();
     // No baseline resync: the glass shows the chrome, and erasing it needs
@@ -3023,6 +3041,9 @@ void EpubReaderActivity::closeOverlayToPage() {
     renderer.displayBuffer(HalDisplay::FAST_REFRESH);
     return;
   }
+  // A stored snapshot means the glass still shows this page under the overlay.
+  // Xteink-class panels keep their usual refresh cycle.
+  overlayCloseRedraw = overlayPageStored && !xteinkClassPanel();
   discardOverlayPage();
   requestUpdate();  // redraw the clean page
 }
