@@ -287,20 +287,21 @@ code {
   gap: 24px;
   width: 100%;
   margin-inline: auto;
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease;
   min-height: 64px;
   padding: 8px 8px 8px 20px;
   border-radius: 800px;
   background: var(--bone);
 }
-/* After the first scroll the bar shrinks into a centred floating pill. */
+/* After the first scroll the bar shrinks into a centred floating pill;
+   the shadow lifts it off bone tiles scrolling underneath. */
 .masthead.is-scrolled .navbar {
   width: min(100%, 920px);
-}
-@media (max-width: 760px) {
-  .masthead.is-scrolled .navbar {
-    width: min(100%, 340px);
-  }
+  box-shadow:
+    0 1px 2px rgb(7 6 7 / 0.08),
+    0 8px 24px rgb(7 6 7 / 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
   .navbar {
@@ -325,12 +326,76 @@ code {
 }
 .nav-links a {
   display: block;
+  white-space: nowrap;
   padding: 6px 14px;
   border-radius: 800px;
   text-decoration: none;
 }
 .nav-links a:hover {
   background: var(--grey-200);
+}
+.nav-toggle {
+  display: none;
+}
+/* Below 960px the five links no longer fit on one line: a menu button
+   opens them as a drop-down under the bar. */
+@media (max-width: 960px) {
+  .navbar {
+    position: relative;
+    gap: 8px;
+    padding-left: 16px;
+  }
+  .masthead.is-scrolled .navbar {
+    width: min(100%, 340px);
+  }
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .nav-toggle:hover {
+    background: var(--grey-200);
+  }
+  .nav-toggle svg {
+    width: 24px;
+    height: 24px;
+  }
+  .nav-toggle-close,
+  .navbar.is-open .nav-toggle-open {
+    display: none;
+  }
+  .navbar.is-open .nav-toggle-close {
+    display: inline;
+  }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    inset-inline: 0;
+    flex-direction: column;
+    padding: 8px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--bone);
+    box-shadow:
+      0 1px 2px rgb(7 6 7 / 0.08),
+      0 8px 24px rgb(7 6 7 / 0.14);
+  }
+  .navbar.is-open .nav-links {
+    display: flex;
+  }
+  .nav-links a {
+    padding: 12px 16px;
+    font-size: 1.125rem;
+  }
 }
 
 /* Hero: headline wall, intro tile, the voice tile and the device. */
@@ -968,6 +1033,33 @@ details.sd ol li + li {
   gap: var(--gap);
   margin-top: clamp(96px, 9vw, 160px);
 }
+.support {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  align-items: center;
+  gap: var(--gap) clamp(24px, 4vw, 56px);
+}
+.support-text {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.support h2 {
+  font-size: clamp(2rem, 3vw, 2.5rem);
+}
+.support-qr {
+  width: 100%;
+  border-radius: 16px;
+}
+@media (max-width: 760px) {
+  .support {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support-qr {
+    max-width: 280px;
+  }
+}
 .disclaimer h2 {
   font-size: clamp(1.75rem, 2.4vw, 2.25rem);
   margin-bottom: 16px;
@@ -1181,12 +1273,6 @@ details.sd ol li + li {
 }
 
 @media (max-width: 760px) {
-  .nav-links {
-    display: none;
-  }
-  .navbar {
-    justify-content: space-between;
-  }
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }

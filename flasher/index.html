@@ -21,12 +21,19 @@
           <img src="favicon.svg" width="32" height="32" alt="" />
           EchoThai
         </a>
-        <ul class="nav-links">
+        <ul class="nav-links" id="nav-links">
           <li><a href="#listen">ฟังเสียง</a></li>
           <li><a href="#features">ฟีเจอร์</a></li>
           <li><a href="#install">ติดตั้ง</a></li>
-          <li><a href="#voice">ไฟล์เสียง</a></li>
+          <li><a href="#voice">ดาวน์โหลดเสียงอ่าน</a></li>
+          <li><a href="#support">เลี้ยงกาแฟ</a></li>
         </ul>
+        <button class="nav-toggle" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="เมนู">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
+            <path class="nav-toggle-open" d="M4 7h16M4 12h16M4 17h16" />
+            <path class="nav-toggle-close" d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
         <a class="btn btn-sm" href="#install">ติดตั้งเลย</a>
       </nav>
     </header>
@@ -308,6 +315,16 @@
     </main>
 
     <footer class="footer">
+      <section class="tile tile-bone support" id="support" aria-labelledby="support-title">
+        <div class="support-text">
+          <h2 id="support-title">เลี้ยงกาแฟเราสักแก้ว</h2>
+          <p>EchoThai แจกฟรี ถ้าใช้แล้วชอบและอยากให้พัฒนาต่อ สนับสนุนได้ผ่านพร้อมเพย์ ใส่ยอดเท่าไรก็ได้ ขอบคุณมากครับ</p>
+          <p>เปิดหน้านี้บนมือถือ? บันทึกรูป QR แล้วเลือก "สแกนจากรูป" ในแอปธนาคาร</p>
+          <a class="btn btn-outline" href="images/promptpay.webp" download="echothai-promptpay.webp">บันทึกรูป QR</a>
+        </div>
+        <img class="support-qr" src="images/promptpay.webp" width="480" height="480" loading="lazy"
+          alt="QR พร้อมเพย์สำหรับสนับสนุน EchoThai" />
+      </section>
       <section class="tile tile-bone disclaimer" aria-labelledby="disclaimer-title">
         <h2 id="disclaimer-title">ข้อควรทราบ</h2>
         <ul>
@@ -344,6 +361,24 @@
       const onScroll = () => masthead.classList.toggle("is-scrolled", scrollY > 24);
       addEventListener("scroll", onScroll, { passive: true });
       onScroll();
+
+      // Narrow screens: the menu button shows the links as a drop-down.
+      const navbar = masthead.querySelector(".navbar");
+      const navToggle = navbar.querySelector(".nav-toggle");
+      const setMenu = (open) => {
+        navbar.classList.toggle("is-open", open);
+        navToggle.setAttribute("aria-expanded", String(open));
+      };
+      navToggle.addEventListener("click", () => setMenu(!navbar.classList.contains("is-open")));
+      navbar.querySelector(".nav-links").addEventListener("click", (e) => e.target.closest("a") && setMenu(false));
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && navbar.classList.contains("is-open")) {
+          setMenu(false);
+          navToggle.focus();
+        }
+      });
+      document.addEventListener("click", (e) => navbar.contains(e.target) || setMenu(false));
+      matchMedia("(min-width: 961px)").addEventListener("change", () => setMenu(false));
     </script>
     <script type="module" src="flasher.js"></script>
     <script type="module" src="samples.js"></script>
