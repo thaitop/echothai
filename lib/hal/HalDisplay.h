@@ -114,6 +114,9 @@ class HalDisplay {
   void displayBufferAsync(RefreshMode mode = RefreshMode::FAST_REFRESH);
   // Block until a pending deferred refresh completes (no-op when none is).
   void waitRefreshComplete();
+  // Finish the refresh and drop the panel power now instead of after the
+  // driver's hold window. No-op on panels without that policy.
+  void powerOffBetweenFrames() { einkDisplay.powerOffBetweenFrames(); }
   // True when displayBufferAsync() genuinely overlaps (panel driver defers);
   // false where it falls back to a blocking refresh.
   bool supportsAsyncRefresh() const;
@@ -171,6 +174,17 @@ class HalDisplay {
   bool supportsGray16Image() const { return einkDisplay.supportsGray16Image(); }
   bool displayGray16Image(const uint8_t* levels, bool fast) {
     return einkDisplay.displayGray16Image(levels, true, fast);
+  }
+  bool displayGray16ImageAsync(const uint8_t* levels, bool fast) {
+    return einkDisplay.displayGray16ImageAsync(levels, true, fast);
+  }
+  // True when displayGray16ImageWindow() can refresh one window of the last
+  // 16-level image instead of the whole panel (see the SDK facade).
+  bool supportsGray16ImageWindow() const { return einkDisplay.supportsGray16ImageWindow(); }
+  // `levels` is the full-panel image; the window's rows must be current across
+  // their full width. False when unsupported: the caller takes its full path.
+  bool displayGray16ImageWindow(const uint8_t* levels, uint16_t x, uint16_t y, uint16_t w, uint16_t h, bool fast) {
+    return einkDisplay.displayGray16ImageWindowAsync(levels, x, y, w, h, fast);
   }
 #endif
 #if CROSSPOINT_GRAY_UI
