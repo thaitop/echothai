@@ -2788,6 +2788,11 @@ TEST_F(ChapterHtmlSlimParserTest, TextBetweenBlocksStaysInItsOwnParagraph) {
   EXPECT_EQ(parseToParagraphText("<p>one</p>two<div>three</div>"), "one\ntwo\nthree");
 }
 
+TEST_F(ChapterHtmlSlimParserTest, ZeroWidthSpaceLeavesNoSourceGap) {
+  // Read aloud and clippings add a space only where the page shows a gap.
+  EXPECT_EQ(parseToParagraphText("<p>เช้า​วัน วัน</p>"), "เช้าวัน วัน");
+}
+
 INSTANTIATE_TEST_SUITE_P(ClippingBoundaries, ClippingParagraphTest,
                          ::testing::Values("<p>one</p><p>two</p>", "<p>one</p>\n  <p>two</p>",
                                            "<div>one</div><div>two</div>", "<div>one</div>\n  <div>two</div>",
@@ -2930,4 +2935,51 @@ TEST(TextSpacingLayout, UsesShapingMemoOnlyForParagraphsWithIndicText) {
     const bool indic = std::strstr(word, "कि") != nullptr;
     EXPECT_EQ(GfxRenderer::shapingMemoStarts - before, indic ? 1u : 0u) << word;
   }
+}
+
+namespace {
+
+// Parses one paragraph of text and joins its tokens by boundary: ' ' a space,
+// '|' a gap-less break, '+' attached text.
+std::string tokenBoundaries(ChapterHtmlSlimParser& parser, const std::string& text) {
+  parser.beginParse();
+  ChapterHtmlSlimParser::startElement(&parser, "p", nullptr);
+  ChapterHtmlSlimParser::characterData(&parser, text.data(), static_cast<int>(text.size()));
+  parser.flushPartWordBuffer();
+  const ParsedText& block = *parser.currentTextBlock;
+  std::string out;
+  for (size_t i = 0; i < block.words.size(); ++i) {
+    if (i > 0) out += block.wordContinues[i] ? '+' : (block.wordNoSpaceBefore[i] ? '|' : ' ');
+    out += block.wordStore.view(block.words[i]);
+  }
+  return out;
+}
+
+}  // namespace
+
+TEST_F(ChapterHtmlSlimParserTest, ZeroWidthSpaceBreaksWithoutAGap) {
+  EXPECT_EQ(tokenBoundaries(parser,
+                            "\xe0\xb9\x80\xe0\xb8\x8a\xe0\xb9\x89\xe0\xb8\xb2\xe2\x80\x8b"
+                            "\xe0\xb8\xa7\xe0\xb8\xb1\xe0\xb8\x99"),
+            "เช้า|วัน");
+  EXPECT_EQ(tokenBoundaries(parser,
+                            "foo\xe2\x80\x8b"
+                            "bar foo \xe2\x80\x8b"
+                            "bar"),
+            "foo|bar foo bar");
+}
+
+TEST_F(ChapterHtmlSlimParserTest, TypographicSpacesSeparateWords) {
+  // EN SPACE and EM SPACE separate words; FIGURE SPACE and THIN SPACE stay in the word.
+  EXPECT_EQ(tokenBoundaries(parser, "ไป\u2002ตลาด\u2003a"), "ไป ตลาด a");
+  EXPECT_EQ(tokenBoundaries(parser, "1\u20072 a\u2009;"), "1\u20072 a\u2009;");
+}
+
+TEST_F(ChapterHtmlSlimParserTest, LongThaiRunSplitsBetweenWords) {
+  // 252 bytes without spaces: the buffer fills inside นั้น, and the cut must still
+  // land between words.
+  const std::string sentence = "แล้วกดลบค้างไว้จนบรรทัดนั้นหายไปทั้งบรรทัด";
+  EXPECT_EQ(tokenBoundaries(parser, sentence + sentence),
+            "แล้ว|กด|ลบ|ค้าง|ไว้|จน|บรรทัด|นั้น|หาย|ไป|ทั้ง|บรรทัด|"
+            "แล้ว|กด|ลบ|ค้าง|ไว้|จน|บรรทัด|นั้น|หาย|ไป|ทั้ง|บรรทัด");
 }
